@@ -35,10 +35,7 @@ header {
     letter-spacing: 2px;
 }
 
-.toolbar {
-    display: flex;
-    gap: 8px;
-}
+.toolbar { display: flex; gap: 8px; }
 
 button {
     background: #303640;
@@ -94,46 +91,47 @@ button:hover { background: #414955; }
     cursor: grab;
     user-select: none;
     touch-action: none;
-    z-index: 3;
+    z-index: 2;
 }
 
 .item:active { cursor: grabbing; }
 
-.image-item,
-.video-item {
-    width: 260px;
+.image-item {
+    width: 220px;
     resize: both;
-    overflow: auto;
+    overflow: hidden;
     background: #252930;
     border: 1px solid #373e48;
     border-radius: 6px;
     padding: 6px;
-    min-width: 120px;
-    min-height: 90px;
 }
 
-.image-item img,
-.video-item video {
+.image-item img {
     display: block;
     width: 100%;
     height: auto;
-    max-height: 70vh;
+    pointer-events: none;
     border-radius: 3px;
 }
 
-.image-item img { pointer-events: none; }
-
-.video-item video {
-    pointer-events: auto;
-    background: #000;
-}
-
-.audio-item {
-    width: 320px;
+.audio-item, .video-item, .text-item {
     padding: 13px;
     background: #252930;
     border: 1px solid #373e48;
     border-radius: 7px;
+}
+
+.audio-item { width: 320px; }
+.video-item { width: 360px; resize: both; overflow: hidden; }
+.video-item video { width: 100%; display: block; }
+.text-item {
+    min-width: 100px;
+    min-height: 40px;
+    max-width: 400px;
+    cursor: grab;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 16px;
 }
 
 .audio-title {
@@ -142,45 +140,33 @@ button:hover { background: #414955; }
     overflow-wrap: anywhere;
 }
 
-.audio-item audio {
-    width: 100%;
-    height: 36px;
+.audio-item audio { width: 100%; height: 36px; }
+
+.delete-item {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    width: 25px;
+    height: 25px;
+    padding: 0;
+    border-radius: 50%;
+    background: #d94343;
+    border: 1px solid #f07878;
+    color: white;
+    font-size: 17px;
+    line-height: 20px;
+    display: none;
+    z-index: 10;
 }
 
-.text-item {
-    min-width: 150px;
-    width: 240px;
-    padding: 10px;
-    background: #252930;
-    border: 1px solid #414955;
-    border-radius: 6px;
-    overflow-wrap: anywhere;
-}
-
-.text-handle {
-    font-size: 10px;
-    color: #737b87;
-    letter-spacing: 1px;
-    margin-bottom: 8px;
-    cursor: grab;
-}
-
-.text-content {
-    min-height: 35px;
-    outline: none;
-    white-space: pre-wrap;
-    user-select: text;
-    cursor: text;
-    font-size: 14px;
-    line-height: 1.5;
-}
+.item:hover .delete-item { display: block; }
 
 #drawingCanvas {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    z-index: 2;
+    z-index: 5;
     pointer-events: none;
 }
 
@@ -192,7 +178,7 @@ button:hover { background: #414955; }
 #contextMenu {
     display: none;
     position: fixed;
-    z-index: 100;
+    z-index: 1000;
     width: 190px;
     padding: 6px;
     background: #252930;
@@ -205,58 +191,33 @@ button:hover { background: #414955; }
     display: block;
     width: 100%;
     text-align: left;
+    margin: 2px 0;
     border: none;
     background: transparent;
-    padding: 10px;
-    font-size: 13px;
 }
 
-#contextMenu button:hover {
-    background: #383f49;
+#contextMenu button:hover { background: #414955; }
+
+#contextMenu .active-tool {
+    background: #3888fc;
 }
 
-.menu-separator {
-    height: 1px;
-    background: #414955;
-    margin: 5px 2px;
-}
-
-.color-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 10px;
-    font-size: 12px;
-}
-
-#penColor {
-    width: 35px;
-    height: 25px;
+#colorPicker {
+    width: 100%;
+    height: 32px;
     border: none;
     background: transparent;
     cursor: pointer;
+    margin-top: 5px;
 }
 
-#fileInput,
-#projectInput {
-    display: none;
+.menu-label {
+    color: #929ba8;
+    font-size: 11px;
+    padding: 7px 8px 3px;
 }
 
-#penStatus {
-    position: fixed;
-    bottom: 18px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #252930;
-    border: 1px solid #414955;
-    padding: 9px 15px;
-    border-radius: 6px;
-    color: #9dbfff;
-    font-size: 12px;
-    display: none;
-    z-index: 30;
-    pointer-events: none;
-}
+#fileInput { display: none; }
 </style>
 </head>
 
@@ -264,7 +225,6 @@ button:hover { background: #414955; }
 
 <header>
     <div class="logo">MUSICBOARD</div>
-
     <div class="toolbar">
         <button id="addMusic">+ Música</button>
         <button id="addImage">+ Imagen</button>
@@ -279,56 +239,69 @@ button:hover { background: #414955; }
 </main>
 
 <input id="fileInput" type="file" multiple>
-<input id="projectInput" type="file" accept=".musicboard,application/json">
 
 <div id="contextMenu">
-    <button id="saveProject">Guardar proyecto</button>
-    <button id="loadProject">Cargar proyecto</button>
+    <button id="deleteSelected">✕ Eliminar elemento</button>
+    <hr style="border-color:#414955; opacity:.5">
 
-    <div class="menu-separator"></div>
+    <button id="addText">T Añadir texto</button>
+    <button id="pencilTool">✎ Lápiz</button>
+    <button id="eraserTool">◯ Goma</button>
 
-    <button id="addText">Añadir texto</button>
-    <button id="togglePen">Activar lápiz</button>
+    <div class="menu-label">Color del lápiz</div>
+    <input type="color" id="colorPicker" value="#ffffff">
 
-    <div class="color-row">
-        <span>Color del lápiz</span>
-        <input id="penColor" type="color" value="#3888fc">
-    </div>
-
-    <button id="clearDrawing">Borrar dibujos</button>
+    <button id="clearDrawing">Borrar todos los dibujos</button>
+    <button id="stopDrawing">Desactivar herramienta</button>
 </div>
-
-<div id="penStatus">LÁPIZ ACTIVADO · Pulsa clic derecho para salir</div>
 
 <script>
 const board = document.getElementById("board");
 const input = document.getElementById("fileInput");
-const projectInput = document.getElementById("projectInput");
 const hint = document.getElementById("hint");
 const dropMessage = document.getElementById("dropMessage");
-const contextMenu = document.getElementById("contextMenu");
+const menu = document.getElementById("contextMenu");
 const canvas = document.getElementById("drawingCanvas");
 const ctx = canvas.getContext("2d");
-const penColor = document.getElementById("penColor");
-const penStatus = document.getElementById("penStatus");
 
 let nextX = 40;
 let nextY = 40;
 let activeItem = null;
 let offsetX = 0;
 let offsetY = 0;
-let contextX = 100;
-let contextY = 100;
-let drawingMode = false;
-let isDrawing = false;
-let currentStroke = null;
-let strokes = [];
-let highestZ = 3;
+let selectedItem = null;
+let menuX = 100;
+let menuY = 100;
+let drawingMode = "none";
+let drawing = false;
+let lastPoint = null;
+let pencilColor = "#ffffff";
+let pencilSize = 3;
 
-// --------------------------------------------------
-// IMPORTAR ARCHIVOS
-// --------------------------------------------------
+// Ajustar el canvas al tamaño de la mesa
+function resizeCanvas() {
+    const imageData = canvas.width && canvas.height
+        ? ctx.getImageData(0, 0, canvas.width, canvas.height)
+        : null;
 
+    const oldWidth = canvas.width;
+    const oldHeight = canvas.height;
+
+    canvas.width = board.clientWidth;
+    canvas.height = board.clientHeight;
+
+    if (imageData && oldWidth && oldHeight) {
+        ctx.putImageData(imageData, 0, 0);
+    }
+
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+}
+
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+// Botones de importación
 document.getElementById("addMusic").onclick = () => {
     input.accept = "audio/*";
     input.click();
@@ -344,220 +317,163 @@ document.getElementById("addVideo").onclick = () => {
     input.click();
 };
 
-input.onchange = async (event) => {
-    await addFiles(event.target.files);
+input.onchange = (event) => {
+    addFiles(event.target.files);
     input.value = "";
 };
 
-function readFile(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-    });
-}
-
-async function addFiles(files, dropX, dropY) {
-    let offset = 0;
-
-    for (const file of files) {
-        const type = file.type || "";
-
-        if (
-            !type.startsWith("image/") &&
-            !type.startsWith("audio/") &&
-            !type.startsWith("video/")
-        ) continue;
-
-        try {
-            const dataURL = await readFile(file);
-
-            createItem({
-                type: type.startsWith("image/") ? "image" :
-                      type.startsWith("video/") ? "video" : "audio",
-                name: file.name,
-                src: dataURL,
-                x: dropX !== undefined ? dropX + offset : nextX + offset,
-                y: dropY !== undefined ? dropY + offset : nextY + offset
-            });
-
-            offset += 25;
-        } catch (error) {
-            alert("No se pudo importar: " + file.name);
-        }
-    }
-
-    nextX += 30;
-    nextY += 30;
-
-    updateHint();
-}
-
-// --------------------------------------------------
-// CREAR ELEMENTOS EN LA MESA
-// --------------------------------------------------
-
-function createItem(data) {
+// Crear elementos
+function createItem(type, url, name, x, y) {
     const item = document.createElement("div");
     item.className = "item";
-    item.style.left = (data.x ?? 100) + "px";
-    item.style.top = (data.y ?? 100) + "px";
-    item.style.zIndex = data.z ?? ++highestZ;
+    item.style.left = x + "px";
+    item.style.top = y + "px";
 
-    if (data.width) item.style.width = data.width + "px";
-    if (data.height) item.style.height = data.height + "px";
-
-    if (data.type === "image") {
+    if (type === "image") {
         item.classList.add("image-item");
 
         const img = document.createElement("img");
-        img.src = data.src;
-        img.alt = data.name || "Imagen";
-        img.referrerPolicy = "no-referrer";
-
+        img.src = url;
+        img.alt = name;
         item.appendChild(img);
     }
 
-    if (data.type === "audio") {
+    if (type === "audio") {
         item.classList.add("audio-item");
 
         const title = document.createElement("div");
         title.className = "audio-title";
-        title.textContent = data.name || "Audio";
+        title.textContent = name;
 
         const audio = document.createElement("audio");
-        audio.src = data.src;
+        audio.src = url;
         audio.controls = true;
         audio.preload = "metadata";
 
         item.append(title, audio);
     }
 
-    if (data.type === "video") {
+    if (type === "video") {
         item.classList.add("video-item");
 
         const video = document.createElement("video");
-        video.src = data.src;
+        video.src = url;
         video.controls = true;
         video.preload = "metadata";
 
         item.appendChild(video);
     }
 
-    if (data.type === "text") {
+    if (type === "text") {
         item.classList.add("text-item");
-
-        const handle = document.createElement("div");
-        handle.className = "text-handle";
-        handle.textContent = "TEXTO · ARRASTRAR";
-
-        const content = document.createElement("div");
-        content.className = "text-content";
-        content.contentEditable = "true";
-        content.textContent = data.content || "Escribe aquí...";
-
-        item.append(handle, content);
+        item.contentEditable = "true";
+        item.textContent = name;
     }
 
-    if (data.type === "image" || data.type === "video") {
-        item.style.width = (data.width || 260) + "px";
-    }
+    // Botón individual para eliminar
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-item";
+    deleteButton.textContent = "×";
+    deleteButton.title = "Eliminar elemento";
 
+    deleteButton.onpointerdown = event => event.stopPropagation();
+    deleteButton.onclick = event => {
+        event.stopPropagation();
+        removeItem(item);
+    };
+
+    item.appendChild(deleteButton);
     board.appendChild(item);
-    updateHint();
 
+    hint.style.display = "none";
     return item;
 }
 
-function updateHint() {
-    hint.style.display =
-        board.querySelector(".item") ? "none" : "flex";
+function addFiles(files, dropX, dropY) {
+    let offset = 0;
+
+    for (const file of files) {
+        let type = "";
+
+        if (file.type.startsWith("image/")) type = "image";
+        else if (file.type.startsWith("audio/")) type = "audio";
+        else if (file.type.startsWith("video/")) type = "video";
+        else continue;
+
+        const url = URL.createObjectURL(file);
+
+        createItem(
+            type,
+            url,
+            file.name,
+            dropX !== undefined ? dropX + offset : nextX,
+            dropY !== undefined ? dropY + offset : nextY
+        );
+
+        offset += 25;
+    }
+
+    nextX += 30;
+    nextY += 30;
 }
 
-// --------------------------------------------------
-// ARRASTRAR ARCHIVOS DESDE EL PC Y OTRAS PÁGINAS
-// --------------------------------------------------
+function removeItem(item) {
+    if (!item) return;
 
-board.addEventListener("dragover", (event) => {
+    const media = item.querySelector("audio, video");
+    const image = item.querySelector("img");
+
+    if (media) {
+        media.pause();
+        URL.revokeObjectURL(media.src);
+    } else if (image && image.src.startsWith("blob:")) {
+        URL.revokeObjectURL(image.src);
+    }
+
+    item.remove();
+
+    if (selectedItem === item) selectedItem = null;
+
+    hint.style.display = board.querySelector(".item") ? "none" : "flex";
+}
+
+// Arrastrar archivos desde el PC
+board.addEventListener("dragover", event => {
     event.preventDefault();
     dropMessage.style.display = "flex";
 });
 
-board.addEventListener("dragleave", (event) => {
+board.addEventListener("dragleave", event => {
     if (!board.contains(event.relatedTarget)) {
         dropMessage.style.display = "none";
     }
 });
 
-board.addEventListener("drop", async (event) => {
+board.addEventListener("drop", event => {
     event.preventDefault();
     dropMessage.style.display = "none";
 
     const rect = board.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
 
-    if (event.dataTransfer.files.length) {
-        await addFiles(event.dataTransfer.files, x, y);
-        return;
-    }
-
-    // Intentar obtener una imagen arrastrada desde una web.
-    const html = event.dataTransfer.getData("text/html");
-
-    if (html) {
-        const doc = new DOMParser().parseFromString(html, "text/html");
-        const img = doc.querySelector("img");
-
-        if (img && (img.src || img.getAttribute("src"))) {
-            addImageFromURL(img.src || img.getAttribute("src"), x, y);
-            return;
-        }
-    }
-
-    const uriList = event.dataTransfer.getData("text/uri-list");
-    const plainText = event.dataTransfer.getData("text/plain");
-    const possibleURL = (uriList || plainText).split("\n")
-        .find(line => line.trim() && !line.startsWith("#"));
-
-    if (possibleURL && /\.(png|jpe?g|gif|webp|avif)(\?.*)?$/i.test(possibleURL.trim())) {
-        addImageFromURL(possibleURL.trim(), x, y);
-    }
+    addFiles(
+        event.dataTransfer.files,
+        event.clientX - rect.left,
+        event.clientY - rect.top
+    );
 });
 
-function addImageFromURL(url, x, y) {
-    createItem({
-        type: "image",
-        name: "Imagen web",
-        src: url,
-        x,
-        y
-    });
-}
-
-// --------------------------------------------------
-// MOVER ELEMENTOS
-// --------------------------------------------------
-
-board.addEventListener("pointerdown", (event) => {
-    if (drawingMode) return;
+// Movimiento de elementos
+board.addEventListener("pointerdown", event => {
+    if (drawingMode !== "none") return;
 
     const item = event.target.closest(".item");
 
-    if (!item) return;
+    if (!item || event.target.closest("audio, video, button")) return;
 
-    if (event.target.closest(
-        "audio, video, button, input, textarea, [contenteditable='true']"
-    )) return;
-
-    // En los textos se arrastra desde su encabezado.
-    if (
-        item.classList.contains("text-item") &&
-        !event.target.closest(".text-handle")
-    ) return;
+    if (item.isContentEditable && event.target === item) return;
 
     activeItem = item;
+    selectedItem = item;
 
     const rect = item.getBoundingClientRect();
     const boardRect = board.getBoundingClientRect();
@@ -565,14 +481,11 @@ board.addEventListener("pointerdown", (event) => {
     offsetX = event.clientX - rect.left;
     offsetY = event.clientY - rect.top;
 
-    activeItem.style.zIndex = ++highestZ;
-
-    try {
-        item.setPointerCapture(event.pointerId);
-    } catch (error) {}
+    item.style.zIndex = Date.now();
+    item.setPointerCapture(event.pointerId);
 });
 
-board.addEventListener("pointermove", (event) => {
+board.addEventListener("pointermove", event => {
     if (!activeItem) return;
 
     const rect = board.getBoundingClientRect();
@@ -584,309 +497,155 @@ board.addEventListener("pointermove", (event) => {
         (event.clientY - rect.top - offsetY) + "px";
 });
 
-board.addEventListener("pointerup", () => {
-    activeItem = null;
-});
+board.addEventListener("pointerup", () => activeItem = null);
+board.addEventListener("pointercancel", () => activeItem = null);
 
-board.addEventListener("pointercancel", () => {
-    activeItem = null;
-});
-
-// --------------------------------------------------
-// MENÚ DEL CLIC DERECHO
-// --------------------------------------------------
-
-board.addEventListener("contextmenu", (event) => {
+// Menú de clic derecho
+board.addEventListener("contextmenu", event => {
     event.preventDefault();
 
     const rect = board.getBoundingClientRect();
 
-    contextX = event.clientX - rect.left;
-    contextY = event.clientY - rect.top;
+    menuX = event.clientX - rect.left;
+    menuY = event.clientY - rect.top;
 
-    contextMenu.style.display = "block";
+    selectedItem = event.target.closest(".item");
+
+    document.getElementById("deleteSelected").style.display =
+        selectedItem ? "block" : "none";
+
+    menu.style.display = "block";
 
     const menuWidth = 190;
-    const menuHeight = contextMenu.offsetHeight;
+    const menuHeight = 260;
 
-    contextMenu.style.left =
-        Math.min(event.clientX, window.innerWidth - menuWidth - 8) + "px";
-
-    contextMenu.style.top =
-        Math.min(event.clientY, window.innerHeight - menuHeight - 8) + "px";
+    menu.style.left = Math.min(event.clientX, window.innerWidth - menuWidth - 10) + "px";
+    menu.style.top = Math.min(event.clientY, window.innerHeight - menuHeight - 10) + "px";
 });
 
-document.addEventListener("pointerdown", (event) => {
-    if (!contextMenu.contains(event.target)) {
-        contextMenu.style.display = "none";
+document.addEventListener("pointerdown", event => {
+    if (!menu.contains(event.target)) {
+        menu.style.display = "none";
     }
 });
 
-function hideMenu() {
-    contextMenu.style.display = "none";
-}
+// Eliminar elemento seleccionado desde el menú
+document.getElementById("deleteSelected").onclick = () => {
+    removeItem(selectedItem);
+    menu.style.display = "none";
+};
 
-// --------------------------------------------------
-// AÑADIR TEXTO
-// --------------------------------------------------
-
+// Añadir texto
 document.getElementById("addText").onclick = () => {
-    createItem({
-        type: "text",
-        x: contextX,
-        y: contextY,
-        content: "Escribe aquí..."
-    });
+    const item = createItem(
+        "text",
+        "",
+        "Escribe aquí...",
+        menuX,
+        menuY
+    );
 
-    hideMenu();
+    selectedItem = item;
+    item.focus();
+
+    const range = document.createRange();
+    range.selectNodeContents(item);
+    range.collapse(false);
+
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    menu.style.display = "none";
 };
 
-// --------------------------------------------------
-// LÁPIZ Y DIBUJO
-// --------------------------------------------------
-
-function resizeCanvas() {
-    const rect = board.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
-
-    canvas.style.width = rect.width + "px";
-    canvas.style.height = rect.height + "px";
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    redrawStrokes();
-}
-
-window.addEventListener("resize", resizeCanvas);
-resizeCanvas();
-
-function redrawStrokes() {
-    const rect = board.getBoundingClientRect();
-
-    ctx.clearRect(0, 0, rect.width, rect.height);
-
-    for (const stroke of strokes) {
-        if (!stroke.points.length) continue;
-
-        ctx.beginPath();
-        ctx.strokeStyle = stroke.color;
-        ctx.lineWidth = stroke.width;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-
-        ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
-
-        for (let i = 1; i < stroke.points.length; i++) {
-            ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
-        }
-
-        if (stroke.points.length === 1) {
-            ctx.lineTo(
-                stroke.points[0].x + 0.1,
-                stroke.points[0].y + 0.1
-            );
-        }
-
-        ctx.stroke();
-    }
-}
-
-document.getElementById("togglePen").onclick = () => {
-    drawingMode = !drawingMode;
-
-    canvas.classList.toggle("active", drawingMode);
-    penStatus.style.display = drawingMode ? "block" : "none";
-
-    document.getElementById("togglePen").textContent =
-        drawingMode ? "Desactivar lápiz" : "Activar lápiz";
-
-    hideMenu();
+// Activar lápiz
+document.getElementById("pencilTool").onclick = () => {
+    drawingMode = "pencil";
+    canvas.classList.add("active");
+    document.getElementById("pencilTool").classList.add("active-tool");
+    document.getElementById("eraserTool").classList.remove("active-tool");
+    menu.style.display = "none";
 };
 
-canvas.addEventListener("pointerdown", (event) => {
-    if (!drawingMode) return;
+// Activar goma
+document.getElementById("eraserTool").onclick = () => {
+    drawingMode = "eraser";
+    canvas.classList.add("active");
+    document.getElementById("eraserTool").classList.add("active-tool");
+    document.getElementById("pencilTool").classList.remove("active-tool");
+    menu.style.display = "none";
+};
 
-    isDrawing = true;
+// Color del lápiz
+document.getElementById("colorPicker").oninput = event => {
+    pencilColor = event.target.value;
+};
 
-    const rect = board.getBoundingClientRect();
+// Desactivar herramientas
+document.getElementById("stopDrawing").onclick = () => {
+    drawingMode = "none";
+    canvas.classList.remove("active");
+    document.getElementById("pencilTool").classList.remove("active-tool");
+    document.getElementById("eraserTool").classList.remove("active-tool");
+    menu.style.display = "none";
+};
 
-    currentStroke = {
-        color: penColor.value,
-        width: 3,
-        points: [{
-            x: event.clientX - rect.left,
-            y: event.clientY - rect.top
-        }]
-    };
+// Borrar todos los dibujos
+document.getElementById("clearDrawing").onclick = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    menu.style.display = "none";
+};
 
-    strokes.push(currentStroke);
-    canvas.setPointerCapture(event.pointerId);
+// Dibujar y borrar trazos
+canvas.addEventListener("pointerdown", event => {
+    if (drawingMode === "none") return;
 
-    redrawStrokes();
-});
+    drawing = true;
 
-canvas.addEventListener("pointermove", (event) => {
-    if (!isDrawing || !currentStroke) return;
-
-    const rect = board.getBoundingClientRect();
-
-    currentStroke.points.push({
+    const rect = canvas.getBoundingClientRect();
+    lastPoint = {
         x: event.clientX - rect.left,
         y: event.clientY - rect.top
-    });
+    };
 
-    redrawStrokes();
+    canvas.setPointerCapture(event.pointerId);
+});
+
+canvas.addEventListener("pointermove", event => {
+    if (!drawing || !lastPoint) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const currentPoint = {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top
+    };
+
+    ctx.beginPath();
+    ctx.moveTo(lastPoint.x, lastPoint.y);
+    ctx.lineTo(currentPoint.x, currentPoint.y);
+
+    if (drawingMode === "eraser") {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.lineWidth = 24;
+    } else {
+        ctx.globalCompositeOperation = "source-over";
+        ctx.strokeStyle = pencilColor;
+        ctx.lineWidth = pencilSize;
+    }
+
+    ctx.stroke();
+
+    lastPoint = currentPoint;
 });
 
 function stopDrawing() {
-    isDrawing = false;
-    currentStroke = null;
+    drawing = false;
+    lastPoint = null;
 }
 
 canvas.addEventListener("pointerup", stopDrawing);
 canvas.addEventListener("pointercancel", stopDrawing);
-
-document.getElementById("clearDrawing").onclick = () => {
-    strokes = [];
-    redrawStrokes();
-    hideMenu();
-};
-
-// --------------------------------------------------
-// GUARDAR PROYECTO .MUSICBOARD
-// --------------------------------------------------
-
-function getProjectData() {
-    const items = [];
-
-    board.querySelectorAll(".item").forEach(item => {
-        let data = {
-            x: parseFloat(item.style.left) || 0,
-            y: parseFloat(item.style.top) || 0,
-            z: parseInt(item.style.zIndex) || 3,
-            width: item.offsetWidth,
-            height: item.offsetHeight
-        };
-
-        if (item.classList.contains("image-item")) {
-            data.type = "image";
-            data.src = item.querySelector("img").src;
-            data.name = item.querySelector("img").alt;
-        }
-
-        else if (item.classList.contains("audio-item")) {
-            data.type = "audio";
-            data.src = item.querySelector("audio").src;
-            data.name = item.querySelector(".audio-title").textContent;
-        }
-
-        else if (item.classList.contains("video-item")) {
-            data.type = "video";
-            data.src = item.querySelector("video").src;
-            data.name = "Video";
-        }
-
-        else if (item.classList.contains("text-item")) {
-            data.type = "text";
-            data.content = item.querySelector(".text-content").textContent;
-        }
-
-        items.push(data);
-    });
-
-    return {
-        version: 1,
-        app: "MusicBoard",
-        items,
-        strokes
-    };
-}
-
-document.getElementById("saveProject").onclick = () => {
-    try {
-        const project = getProjectData();
-        const blob = new Blob(
-            [JSON.stringify(project)],
-            { type: "application/json" }
-        );
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-
-        link.href = url;
-        link.download = "mi-proyecto.musicboard";
-        link.click();
-
-        URL.revokeObjectURL(url);
-        hideMenu();
-    } catch (error) {
-        alert("No se pudo guardar el proyecto.");
-    }
-};
-
-// --------------------------------------------------
-// CARGAR PROYECTO
-// --------------------------------------------------
-
-document.getElementById("loadProject").onclick = () => {
-    hideMenu();
-    projectInput.click();
-};
-
-projectInput.onchange = async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    try {
-        const text = await file.text();
-        const project = JSON.parse(text);
-
-        if (!Array.isArray(project.items)) {
-            throw new Error("Proyecto no válido");
-        }
-
-        board.querySelectorAll(".item").forEach(item => item.remove());
-
-        strokes = Array.isArray(project.strokes) ? project.strokes : [];
-
-        highestZ = 3;
-
-        for (const item of project.items) {
-            createItem(item);
-            highestZ = Math.max(highestZ, item.z || 3);
-        }
-
-        redrawStrokes();
-        updateHint();
-
-        alert("Proyecto cargado correctamente.");
-    } catch (error) {
-        alert("No se pudo cargar este proyecto. Comprueba que sea un archivo .musicboard válido.");
-    }
-
-    projectInput.value = "";
-};
-
-// --------------------------------------------------
-// CERRAR MENÚ Y ACTUALIZAR INTERFAZ
-// --------------------------------------------------
-
-document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-        hideMenu();
-
-        if (drawingMode) {
-            drawingMode = false;
-            canvas.classList.remove("active");
-            penStatus.style.display = "none";
-            document.getElementById("togglePen").textContent =
-                "Activar lápiz";
-        }
-    }
-});
-
 </script>
 
 </body>
