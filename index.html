@@ -2,82 +2,298 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MusicBoard</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MusicBoard</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+<style>
+* { box-sizing: border-box; }
 
-        body {
-            margin: 0;
-            background: #17191d;
-            color: #e8e8e8;
-            font-family: Arial, sans-serif;
-            overflow: hidden;
-        }
+body {
+    margin: 0;
+    background: #17191d;
+    color: #eee;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+}
 
-        header {
-            height: 48px;
-            background: #202329;
-            border-bottom: 1px solid #30343b;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 18px;
-        }
+header {
+    height: 52px;
+    background: #202329;
+    border-bottom: 1px solid #30343b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    position: relative;
+    z-index: 10;
+}
 
-        .logo {
-            font-size: 14px;
-            font-weight: bold;
-            letter-spacing: 2px;
-        }
+.logo {
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
 
-        .toolbar {
-            display: flex;
-            gap: 10px;
-        }
+.toolbar { display: flex; gap: 8px; }
 
-        button {
-            background: #303640;
-            color: #eee;
-            border: 1px solid #414955;
-            border-radius: 5px;
-            padding: 7px 12px;
-            cursor: pointer;
-        }
+button {
+    background: #303640;
+    color: #eee;
+    border: 1px solid #414955;
+    border-radius: 5px;
+    padding: 8px 13px;
+    cursor: pointer;
+}
 
-        button:hover {
-            background: #414955;
-        }
+button:hover { background: #414955; }
 
-        main {
-            height: calc(100vh - 48px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #777f8b;
-            font-size: 14px;
-        }
-    </style>
+#board {
+    position: relative;
+    width: 100vw;
+    height: calc(100vh - 52px);
+    overflow: hidden;
+    background-color: #17191d;
+    background-image: radial-gradient(#30343b 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+#hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #737b87;
+    font-size: 14px;
+    pointer-events: none;
+}
+
+#dropMessage {
+    display: none;
+    position: absolute;
+    inset: 12px;
+    border: 2px dashed #3888fc;
+    border-radius: 12px;
+    background: #3888fc18;
+    z-index: 20;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 18px;
+    pointer-events: none;
+}
+
+.item {
+    position: absolute;
+    left: 100px;
+    top: 100px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.item:active { cursor: grabbing; }
+
+.image-item {
+    width: 220px;
+    resize: both;
+    overflow: hidden;
+    background: #252930;
+    border: 1px solid #373e48;
+    border-radius: 6px;
+    padding: 6px;
+}
+
+.image-item img {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+    border-radius: 3px;
+}
+
+.audio-item {
+    width: 320px;
+    padding: 13px;
+    background: #252930;
+    border: 1px solid #373e48;
+    border-radius: 7px;
+}
+
+.audio-title {
+    font-size: 13px;
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+}
+
+.audio-item audio {
+    width: 100%;
+    height: 36px;
+}
+
+#fileInput { display: none; }
+</style>
 </head>
 
 <body>
 
-    <header>
-        <div class="logo">MUSICBOARD</div>
+<header>
+    <div class="logo">MUSICBOARD</div>
+    <div class="toolbar">
+        <button id="addMusic">+ Música</button>
+        <button id="addImage">+ Imagen</button>
+    </div>
+</header>
 
-        <div class="toolbar">
-            <button>+ Música</button>
-            <button>+ Imagen</button>
-        </div>
-    </header>
+<main id="board">
+    <div id="hint">Arrastra música e imágenes aquí</div>
+    <div id="dropMessage">Suelta tus archivos aquí</div>
+</main>
 
-    <main>
-        Tu espacio de trabajo está vacío
-    </main>
+<input id="fileInput" type="file" multiple
+accept="audio/*,image/*">
+
+<script>
+const board = document.getElementById("board");
+const input = document.getElementById("fileInput");
+const hint = document.getElementById("hint");
+const dropMessage = document.getElementById("dropMessage");
+
+let nextX = 40;
+let nextY = 40;
+
+document.getElementById("addMusic").onclick = () => {
+    input.accept = "audio/*";
+    input.click();
+};
+
+document.getElementById("addImage").onclick = () => {
+    input.accept = "image/*";
+    input.click();
+};
+
+input.onchange = (event) => {
+    addFiles(event.target.files);
+    input.value = "";
+};
+
+function addFiles(files, dropX, dropY) {
+    let offset = 0;
+
+    for (const file of files) {
+        if (!file.type.startsWith("image/") &&
+            !file.type.startsWith("audio/")) continue;
+
+        const url = URL.createObjectURL(file);
+        const item = document.createElement("div");
+
+        item.className = "item";
+
+        const x = dropX !== undefined ? dropX : nextX;
+        const y = dropY !== undefined ? dropY : nextY;
+
+        item.style.left = (x + offset) + "px";
+        item.style.top = (y + offset) + "px";
+
+        if (file.type.startsWith("image/")) {
+            item.classList.add("image-item");
+
+            const img = document.createElement("img");
+            img.src = url;
+            img.alt = file.name;
+            item.appendChild(img);
+
+        } else {
+            item.classList.add("audio-item");
+
+            const title = document.createElement("div");
+            title.className = "audio-title";
+            title.textContent = file.name;
+
+            const audio = document.createElement("audio");
+            audio.src = url;
+            audio.controls = true;
+            audio.preload = "metadata";
+
+            item.appendChild(title);
+            item.appendChild(audio);
+        }
+
+        board.appendChild(item);
+        offset += 25;
+    }
+
+    nextX = (nextX + 30) % Math.max(100, board.clientWidth - 250);
+    nextY = (nextY + 30) % Math.max(100, board.clientHeight - 150);
+
+    hint.style.display = board.querySelector(".item") ? "none" : "flex";
+}
+
+board.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    dropMessage.style.display = "flex";
+});
+
+board.addEventListener("dragleave", (event) => {
+    if (!board.contains(event.relatedTarget)) {
+        dropMessage.style.display = "none";
+    }
+});
+
+board.addEventListener("drop", (event) => {
+    event.preventDefault();
+    dropMessage.style.display = "none";
+
+    const rect = board.getBoundingClientRect();
+
+    addFiles(
+        event.dataTransfer.files,
+        event.clientX - rect.left,
+        event.clientY - rect.top
+    );
+});
+
+// Movimiento libre de los elementos
+let activeItem = null;
+let offsetX = 0;
+let offsetY = 0;
+
+board.addEventListener("pointerdown", (event) => {
+    const item = event.target.closest(".item");
+
+    if (!item || event.target.closest("audio, button")) return;
+
+    activeItem = item;
+
+    const rect = item.getBoundingClientRect();
+    offsetX = event.clientX - rect.left;
+    offsetY = event.clientY - rect.top;
+
+    item.style.zIndex = Date.now();
+    item.setPointerCapture(event.pointerId);
+});
+
+board.addEventListener("pointermove", (event) => {
+    if (!activeItem) return;
+
+    const rect = board.getBoundingClientRect();
+
+    activeItem.style.left =
+        (event.clientX - rect.left - offsetX) + "px";
+
+    activeItem.style.top =
+        (event.clientY - rect.top - offsetY) + "px";
+});
+
+board.addEventListener("pointerup", () => {
+    activeItem = null;
+});
+
+board.addEventListener("pointercancel", () => {
+    activeItem = null;
+});
+</script>
 
 </body>
 </html>
