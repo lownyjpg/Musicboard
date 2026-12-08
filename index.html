@@ -5,21 +5,169 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MusicBoard</title>
+<link rel="icon" type="image/png" href="B.png">
 
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#17191d;color:#eee;font-family:Arial,sans-serif;overflow:hidden}
 
-header{height:52px;background:#202329;border-bottom:1px solid #30343b;display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:relative;z-index:10}
-.logo{font-size:14px;font-weight:bold;letter-spacing:2px}
-.toolbar{display:flex;gap:8px}
-button{background:#303640;color:#eee;border:1px solid #414955;border-radius:5px;padding:8px 13px;cursor:pointer}
+header{
+    height:52px;
+    background:#202329;
+    border-bottom:1px solid #30343b;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 20px;
+    position:relative;
+    z-index:10
+}
+
+.logo{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:14px;
+    font-weight:bold;
+    letter-spacing:2px
+}
+
+.logo img{
+    width:27px;
+    height:27px;
+    object-fit:contain
+}
+
+.toolbar{display:flex;gap:8px;align-items:center}
+
+button{
+    background:#303640;
+    color:#eee;
+    border:1px solid #414955;
+    border-radius:5px;
+    padding:8px 13px;
+    cursor:pointer
+}
 button:hover{background:#414955}
 
-#board{position:relative;width:100vw;height:calc(100vh - 52px);overflow:hidden;background-color:#17191d;background-image:radial-gradient(#30343b 1px,transparent 1px);background-size:24px 24px}
+#aboutButton{margin-left:4px}
 
-#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#737b87;font-size:14px;pointer-events:none}
-#dropMessage{display:none;position:absolute;inset:12px;border:2px dashed #3888fc;border-radius:12px;background:#3888fc18;z-index:20;align-items:center;justify-content:center;color:#fff;font-size:18px;pointer-events:none}
+/* ABOUT */
+#aboutOverlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:#000a;
+    z-index:200;
+    align-items:center;
+    justify-content:center;
+    padding:20px
+}
+
+#aboutOverlay.open{display:flex}
+
+#aboutWindow{
+    position:relative;
+    width:100%;
+    max-width:390px;
+    padding:30px;
+    background:#202329;
+    border:1px solid #414955;
+    border-radius:12px;
+    box-shadow:0 15px 50px #0009;
+    text-align:center
+}
+
+#aboutClose{
+    position:absolute;
+    top:12px;
+    right:12px;
+    width:30px;
+    height:30px;
+    padding:0;
+    font-size:20px;
+    line-height:26px
+}
+
+.about-logo{
+    width:65px;
+    height:65px;
+    object-fit:contain;
+    margin:5px auto 15px;
+    display:block
+}
+
+.about-title{
+    font-size:19px;
+    font-weight:bold;
+    letter-spacing:2px;
+    margin-bottom:12px
+}
+
+.about-description{
+    color:#aab3c1;
+    font-size:13px;
+    line-height:1.7;
+    margin-bottom:22px
+}
+
+.about-credit{
+    border-top:1px solid #343b46;
+    padding-top:17px;
+    color:#8994a4;
+    font-size:12px;
+    line-height:1.8
+}
+
+.about-credit a{
+    color:#75aaff;
+    text-decoration:none
+}
+.about-credit a:hover{text-decoration:underline}
+
+.about-version{
+    margin-top:20px;
+    color:#697484;
+    font-size:10px;
+    letter-spacing:1.5px
+}
+
+/* TABLERO */
+#board{
+    position:relative;
+    width:100vw;
+    height:calc(100vh - 52px);
+    overflow:hidden;
+    background-color:#17191d;
+    background-image:radial-gradient(#30343b 1px,transparent 1px);
+    background-size:24px 24px
+}
+
+#hint{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#737b87;
+    font-size:14px;
+    pointer-events:none
+}
+
+#dropMessage{
+    display:none;
+    position:absolute;
+    inset:12px;
+    border:2px dashed #3888fc;
+    border-radius:12px;
+    background:#3888fc18;
+    z-index:20;
+    align-items:center;
+    justify-content:center;
+    color:#fff;
+    font-size:18px;
+    pointer-events:none
+}
 
 /* ELEMENTOS */
 .item{
@@ -30,7 +178,7 @@ button:hover{background:#414955}
     user-select:none;
     touch-action:none;
     z-index:3;
-    overflow:visible;
+    overflow:visible
 }
 .item:active{cursor:grabbing}
 .item.selected{outline:2px solid #3888fc;outline-offset:3px}
@@ -43,7 +191,7 @@ button:hover{background:#414955}
     padding:7px;
     min-width:150px;
     min-height:60px;
-    overflow:visible;
+    overflow:visible
 }
 
 .image-item img{
@@ -52,7 +200,7 @@ button:hover{background:#414955}
     height:auto;
     max-height:none;
     border-radius:3px;
-    pointer-events:none;
+    pointer-events:none
 }
 
 .video-item video{
@@ -61,14 +209,30 @@ button:hover{background:#414955}
     height:auto;
     max-height:none;
     background:#000;
-    border-radius:3px;
+    border-radius:3px
 }
 
 .pinterest-item{width:340px;min-height:250px}
-.pinterest-item .pin-heading{font-size:11px;color:#9ba6b5;margin:2px 2px 8px;letter-spacing:1px}
-.pinterest-item .pin-widget{display:flex;justify-content:center;min-height:180px;overflow:visible}
+.pinterest-item .pin-heading{
+    font-size:11px;
+    color:#9ba6b5;
+    margin:2px 2px 8px;
+    letter-spacing:1px
+}
+.pinterest-item .pin-widget{
+    display:flex;
+    justify-content:center;
+    min-height:180px;
+    overflow:visible
+}
 .pinterest-item a[data-pin-do="embedPin"]{display:block}
-.pinterest-item .pin-fallback{display:block;color:#9dbfff;font-size:12px;margin:8px;text-align:center}
+.pinterest-item .pin-fallback{
+    display:block;
+    color:#9dbfff;
+    font-size:12px;
+    margin:8px;
+    text-align:center
+}
 
 /* REDIMENSIONAR */
 .resize-handle{
@@ -83,27 +247,82 @@ button:hover{background:#414955}
     cursor:nwse-resize;
     z-index:8;
     display:none;
-    touch-action:none;
+    touch-action:none
 }
 .item:hover .resize-handle,
 .item.selected .resize-handle{display:block}
 
 /* AUDIO */
-.audio-item{width:340px;padding:13px;background:#20252d;border:1px solid #3a424e;border-radius:8px}
-.audio-title{font-size:13px;margin-bottom:9px;overflow-wrap:anywhere;color:#e6edf7}
-.spectrum{display:block;width:100%;height:76px;background:#171c24;border:1px solid #303a49;border-radius:5px;margin-bottom:10px}
+.audio-item{
+    width:340px;
+    padding:13px;
+    background:#20252d;
+    border:1px solid #3a424e;
+    border-radius:8px
+}
+.audio-title{
+    font-size:13px;
+    margin-bottom:9px;
+    overflow-wrap:anywhere;
+    color:#e6edf7
+}
+.spectrum{
+    display:block;
+    width:100%;
+    height:76px;
+    background:#171c24;
+    border:1px solid #303a49;
+    border-radius:5px;
+    margin-bottom:10px
+}
 .audio-controls{display:flex;align-items:center;gap:9px}
-.play-button{width:35px;height:35px;flex-shrink:0;border-radius:50%;background:#3888fc;border:0;font-size:15px;padding:0}
+.play-button{
+    width:35px;
+    height:35px;
+    flex-shrink:0;
+    border-radius:50%;
+    background:#3888fc;
+    border:0;
+    font-size:15px;
+    padding:0
+}
 .play-button:hover{background:#579bff}
-.audio-time{font-size:10px;color:#9ba6b5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.audio-time{
+    font-size:10px;
+    color:#9ba6b5;
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums
+}
 .audio-seek{min-width:0;width:100%;accent-color:#3888fc;cursor:pointer}
 .audio-volume{width:65px;accent-color:#3888fc;cursor:pointer}
 .audio-element{display:none}
 
 /* TEXTO */
-.text-item{min-width:150px;width:240px;padding:10px;background:#252930;border:1px solid #414955;border-radius:6px;overflow-wrap:anywhere}
-.text-handle{font-size:10px;color:#737b87;letter-spacing:1px;margin-bottom:8px;cursor:grab}
-.text-content{min-height:35px;outline:none;white-space:pre-wrap;user-select:text;cursor:text;font-size:14px;line-height:1.5}
+.text-item{
+    min-width:150px;
+    width:240px;
+    padding:10px;
+    background:#252930;
+    border:1px solid #414955;
+    border-radius:6px;
+    overflow-wrap:anywhere
+}
+.text-handle{
+    font-size:10px;
+    color:#737b87;
+    letter-spacing:1px;
+    margin-bottom:8px;
+    cursor:grab
+}
+.text-content{
+    min-height:35px;
+    outline:none;
+    white-space:pre-wrap;
+    user-select:text;
+    cursor:text;
+    font-size:14px;
+    line-height:1.5
+}
 
 /* ELIMINAR */
 .delete-item{
@@ -121,49 +340,130 @@ button:hover{background:#414955}
     line-height:22px;
     display:none;
     z-index:20;
-    cursor:pointer;
+    cursor:pointer
 }
 .item:hover .delete-item,.item.selected .delete-item{display:block}
 
-/* RECTANGULO DE SELECCION */
+/* SELECCION */
 #selectionBox{
     position:absolute;
     display:none;
     border:1px solid #3888fc;
     background:rgba(56,136,252,.13);
     z-index:15;
-    pointer-events:none;
+    pointer-events:none
 }
 
 /* CANVAS */
-#drawingCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#drawingCanvas{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    z-index:2;
+    pointer-events:none
+}
 #drawingCanvas.active{pointer-events:auto;cursor:crosshair}
 #drawingCanvas.eraser-active{cursor:cell}
 
 /* MENU */
-#contextMenu{display:none;position:fixed;z-index:100;width:200px;padding:6px;background:#252930;border:1px solid #414955;border-radius:7px;box-shadow:0 8px 25px #0008}
-#contextMenu button{display:block;width:100%;text-align:left;border:none;background:transparent;padding:10px;font-size:13px}
+#contextMenu{
+    display:none;
+    position:fixed;
+    z-index:100;
+    width:200px;
+    padding:6px;
+    background:#252930;
+    border:1px solid #414955;
+    border-radius:7px;
+    box-shadow:0 8px 25px #0008
+}
+#contextMenu button{
+    display:block;
+    width:100%;
+    text-align:left;
+    border:none;
+    background:transparent;
+    padding:10px;
+    font-size:13px
+}
 #contextMenu button:hover{background:#383f49}
 .menu-separator{height:1px;background:#414955;margin:5px 2px}
-.color-row{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:12px}
-#penColor{width:35px;height:25px;border:none;background:transparent;cursor:pointer}
+.color-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:8px 10px;
+    font-size:12px
+}
+#penColor{
+    width:35px;
+    height:25px;
+    border:none;
+    background:transparent;
+    cursor:pointer
+}
 
 #fileInput,#projectInput{display:none}
 
-#penStatus{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#252930;border:1px solid #414955;padding:9px 15px;border-radius:6px;color:#9dbfff;font-size:12px;display:none;z-index:30;pointer-events:none}
+#penStatus{
+    position:fixed;
+    bottom:18px;
+    left:50%;
+    transform:translateX(-50%);
+    background:#252930;
+    border:1px solid #414955;
+    padding:9px 15px;
+    border-radius:6px;
+    color:#9dbfff;
+    font-size:12px;
+    display:none;
+    z-index:30;
+    pointer-events:none
+}
 </style>
 </head>
 
 <body>
 
 <header>
-    <div class="logo">MUSICBOARD</div>
+    <div class="logo">
+        <img src="B.png" alt="MusicBoard logo">
+        <span>MUSICBOARD</span>
+    </div>
+
     <div class="toolbar">
         <button id="addMusic">+ Música</button>
         <button id="addImage">+ Imagen</button>
         <button id="addVideo">+ Video</button>
+        <button id="aboutButton">About</button>
     </div>
 </header>
+
+<!-- VENTANA ABOUT -->
+<div id="aboutOverlay">
+    <div id="aboutWindow">
+        <button id="aboutClose" aria-label="Cerrar">×</button>
+        <img class="about-logo" src="B.png" alt="MusicBoard logo">
+
+        <div class="about-title">MUSICBOARD</div>
+
+        <div class="about-description">
+            A creative workspace for music producers.<br>
+            Organize your music, artwork, videos and visual references
+            in one place.
+        </div>
+
+        <div class="about-credit">
+            Created by Lowny.jpg<br>
+            <a href="https://www.instagram.com/lowny.jpg/"
+               target="_blank"
+               rel="noopener noreferrer">@lowny.jpg</a>
+        </div>
+
+        <div class="about-version">BETA 1.0</div>
+    </div>
+</div>
 
 <main id="board">
     <div id="hint">Arrastra música, imágenes y videos aquí</div>
@@ -213,35 +513,51 @@ const deleteSelectedButton=document.getElementById("deleteSelected");
 const deleteSeparator=document.getElementById("deleteSeparator");
 const selectionBox=document.getElementById("selectionBox");
 
-let nextX=40,nextY=40;
+const aboutOverlay=document.getElementById("aboutOverlay");
+const aboutButton=document.getElementById("aboutButton");
+const aboutClose=document.getElementById("aboutClose");
 
+let nextX=40,nextY=40;
 let selectedItems=new Set();
 let selectedItem=null;
-
 let activeItem=null;
 let activeItems=[];
 let moveStartX=0,moveStartY=0;
 let movePositions=[];
-
 let selecting=false;
 let selectionStartX=0,selectionStartY=0;
 let selectionCurrentX=0,selectionCurrentY=0;
 let selectionAdditive=false;
-
 let resizingItem=null;
 let resizeStartX=0;
 let resizeStartWidth=0;
-
 let copiedItems=[];
-
 let contextX=100,contextY=100;
 let drawingMode=false,isDrawing=false,currentStroke=null;
 let strokes=[],highestZ=3;
 let undoStack=[],redoStack=[];
 const MAX_HISTORY=20;
-
 let audioContext=null;
 let pinterestScriptLoading=false;
+
+// --------------------------------------------------
+// ABOUT
+// --------------------------------------------------
+
+function openAbout(){
+    aboutOverlay.classList.add("open");
+}
+
+function closeAbout(){
+    aboutOverlay.classList.remove("open");
+}
+
+aboutButton.addEventListener("click",openAbout);
+aboutClose.addEventListener("click",closeAbout);
+
+aboutOverlay.addEventListener("click",event=>{
+    if(event.target===aboutOverlay)closeAbout();
+});
 
 // --------------------------------------------------
 // HISTORIAL
@@ -352,7 +668,6 @@ async function addFiles(files,dropX,dropY){
 
     nextX+=30;
     nextY+=30;
-
     updateHint();
     commitHistory(before);
 }
@@ -425,10 +740,6 @@ function deleteSelectedItems(){
     commitHistory(before);
 }
 
-function deleteSelectedItem(){
-    deleteSelectedItems();
-}
-
 // --------------------------------------------------
 // COPIAR Y PEGAR
 // --------------------------------------------------
@@ -438,7 +749,6 @@ function copySelectedItems(){
 
     copiedItems=Array.from(selectedItems).map(item=>getItemData(item));
 
-    // Guardar posiciones relativas para mantener la distribución.
     const minX=Math.min(...copiedItems.map(item=>item.x));
     const minY=Math.min(...copiedItems.map(item=>item.y));
 
@@ -454,13 +764,16 @@ function pasteCopiedItems(){
 
     const before=captureState();
 
+    const minX=Math.min(...copiedItems.map(item=>item.x));
+    const minY=Math.min(...copiedItems.map(item=>item.y));
+
     const newItems=[];
 
     copiedItems.forEach(data=>{
         const newItem=createItem({
             ...data,
-            x:data.x+25,
-            y:data.y+25,
+            x:minX+data.relativeX+25,
+            y:minY+data.relativeY+25,
             z:++highestZ
         });
 
@@ -672,7 +985,11 @@ function loadPinterestScript(){
         return;
     }
 
-    if(document.querySelector('script[data-musicboard-pinterest]'))return;
+    if(pinterestScriptLoading)return;
+
+    const existing=document.querySelector('script[data-musicboard-pinterest]');
+
+    if(existing)return;
 
     pinterestScriptLoading=true;
 
@@ -689,6 +1006,7 @@ function loadPinterestScript(){
 
     script.onerror=()=>{
         pinterestScriptLoading=false;
+        script.remove();
         console.warn("No se pudo cargar Pinterest.");
     };
 
@@ -723,6 +1041,7 @@ function createItem(data){
     if(data.z)highestZ=Math.max(highestZ,Number(data.z));
 
     if(data.width)item.style.width=data.width+"px";
+
     if(data.height&&data.type!=="image"&&data.type!=="video"){
         item.style.height=data.height+"px";
     }
@@ -868,7 +1187,6 @@ function createItem(data){
         item.style.width=(data.width||260)+"px";
     }
 
-    // BOTON DE ELIMINAR FUERA DEL RECUADRO
     const deleteButton=document.createElement("button");
     deleteButton.className="delete-item";
     deleteButton.type="button";
@@ -886,7 +1204,6 @@ function createItem(data){
 
     item.appendChild(deleteButton);
 
-    // CONTROLADOR DE REDIMENSIONAMIENTO
     if(data.type==="image"||data.type==="video"){
         const resizeHandle=document.createElement("div");
         resizeHandle.className="resize-handle";
@@ -923,7 +1240,7 @@ function createItem(data){
 }
 
 // --------------------------------------------------
-// REDIMENSIONAR IMAGEN Y VIDEO
+// REDIMENSIONAR
 // --------------------------------------------------
 
 function finishResize(){
@@ -1084,7 +1401,6 @@ board.addEventListener("pointerdown",event=>{
         selectionStartY=pos.y;
         selectionCurrentX=pos.x;
         selectionCurrentY=pos.y;
-
         selectionAdditive=event.shiftKey;
 
         selectionBox.style.display="block";
@@ -1144,18 +1460,15 @@ board.addEventListener("pointerdown",event=>{
 
 board.addEventListener("pointermove",event=>{
 
-    // REDIMENSIONAR
     if(resizingItem){
         const deltaX=event.clientX-resizeStartX;
         const newWidth=Math.max(150,resizeStartWidth+deltaX);
 
         resizingItem.style.width=newWidth+"px";
         resizingItem._manuallySized=true;
-
         return;
     }
 
-    // SELECCION EN CUALQUIER DIRECCION
     if(selecting){
         const pos=getBoardPosition(event);
 
@@ -1172,11 +1485,9 @@ board.addEventListener("pointermove",event=>{
         selectionBox.style.top=top+"px";
         selectionBox.style.width=width+"px";
         selectionBox.style.height=height+"px";
-
         return;
     }
 
-    // MOVER GRUPO
     if(!activeItems.length)return;
 
     const deltaX=event.clientX-moveStartX;
@@ -1204,7 +1515,6 @@ function finishSelection(){
 
     selecting=false;
 
-    // Normalizar coordenadas independientemente del sentido del arrastre.
     const x1=Math.min(selectionStartX,selectionCurrentX);
     const y1=Math.min(selectionStartY,selectionCurrentY);
     const x2=Math.max(selectionStartX,selectionCurrentX);
@@ -1620,14 +1930,12 @@ document.addEventListener("keydown",event=>{
         "input,textarea,[contenteditable='true']"
     );
 
-    // CTRL + A
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="a"&&!typing){
         event.preventDefault();
         selectAllItems();
         return;
     }
 
-    // CTRL + C
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="c"&&!typing){
         if(selectedItems.size){
             event.preventDefault();
@@ -1636,7 +1944,6 @@ document.addEventListener("keydown",event=>{
         return;
     }
 
-    // CTRL + V
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="v"&&!typing){
         if(copiedItems.length){
             event.preventDefault();
@@ -1645,7 +1952,6 @@ document.addEventListener("keydown",event=>{
         return;
     }
 
-    // CTRL + Z
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="z"&&!typing){
         event.preventDefault();
         if(event.shiftKey)redo();
@@ -1653,22 +1959,24 @@ document.addEventListener("keydown",event=>{
         return;
     }
 
-    // CTRL + Y
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="y"&&!typing){
         event.preventDefault();
         redo();
         return;
     }
 
-    // DELETE / BACKSPACE
     if((event.key==="Delete"||event.key==="Backspace")&&selectedItems.size>0&&!typing){
         event.preventDefault();
         deleteSelectedItems();
         return;
     }
 
-    // ESC
     if(event.key==="Escape"){
+        if(aboutOverlay.classList.contains("open")){
+            closeAbout();
+            return;
+        }
+
         hideMenu();
 
         if(drawingMode)setDrawingMode(false);
