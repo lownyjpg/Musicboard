@@ -22,19 +22,71 @@ button:hover{background:#414955}
 #dropMessage{display:none;position:absolute;inset:12px;border:2px dashed #3888fc;border-radius:12px;background:#3888fc18;z-index:20;align-items:center;justify-content:center;color:#fff;font-size:18px;pointer-events:none}
 
 /* ELEMENTOS */
-.item{position:absolute;left:100px;top:100px;cursor:grab;user-select:none;touch-action:none;z-index:3}
+.item{
+    position:absolute;
+    left:100px;
+    top:100px;
+    cursor:grab;
+    user-select:none;
+    touch-action:none;
+    z-index:3;
+    overflow:visible;
+}
 .item:active{cursor:grabbing}
 .item.selected{outline:2px solid #3888fc;outline-offset:3px}
 
-.image-item,.video-item,.pinterest-item{width:300px;resize:both;overflow:auto;background:#252930;border:1px solid #373e48;border-radius:6px;padding:7px;min-width:150px;min-height:100px}
-.image-item img{display:block;width:100%;height:auto;max-height:70vh;border-radius:3px;pointer-events:none}
-.video-item video{display:block;width:100%;height:auto;max-height:70vh;background:#000;border-radius:3px}
+.image-item,.video-item,.pinterest-item{
+    width:300px;
+    background:#252930;
+    border:1px solid #373e48;
+    border-radius:6px;
+    padding:7px;
+    min-width:150px;
+    min-height:60px;
+    overflow:visible;
+}
 
-.pinterest-item{width:340px;min-height:250px;overflow:auto}
+.image-item img{
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:none;
+    border-radius:3px;
+    pointer-events:none;
+}
+
+.video-item video{
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:none;
+    background:#000;
+    border-radius:3px;
+}
+
+.pinterest-item{width:340px;min-height:250px}
 .pinterest-item .pin-heading{font-size:11px;color:#9ba6b5;margin:2px 2px 8px;letter-spacing:1px}
 .pinterest-item .pin-widget{display:flex;justify-content:center;min-height:180px;overflow:visible}
 .pinterest-item a[data-pin-do="embedPin"]{display:block}
 .pinterest-item .pin-fallback{display:block;color:#9dbfff;font-size:12px;margin:8px;text-align:center}
+
+/* REDIMENSIONAR */
+.resize-handle{
+    position:absolute;
+    width:15px;
+    height:15px;
+    right:-5px;
+    bottom:-5px;
+    background:#3888fc;
+    border:2px solid #fff;
+    border-radius:3px;
+    cursor:nwse-resize;
+    z-index:8;
+    display:none;
+    touch-action:none;
+}
+.item:hover .resize-handle,
+.item.selected .resize-handle{display:block}
 
 /* AUDIO */
 .audio-item{width:340px;padding:13px;background:#20252d;border:1px solid #3a424e;border-radius:8px}
@@ -54,7 +106,23 @@ button:hover{background:#414955}
 .text-content{min-height:35px;outline:none;white-space:pre-wrap;user-select:text;cursor:text;font-size:14px;line-height:1.5}
 
 /* ELIMINAR */
-.delete-item{position:absolute;top:-12px;right:-12px;width:25px;height:25px;padding:0;border-radius:50%;border:1px solid #596271;background:#252930;color:white;font-size:17px;line-height:22px;display:none;z-index:5;cursor:pointer}
+.delete-item{
+    position:absolute;
+    top:-15px;
+    right:-15px;
+    width:26px;
+    height:26px;
+    padding:0;
+    border-radius:50%;
+    border:1px solid #596271;
+    background:#252930;
+    color:white;
+    font-size:17px;
+    line-height:22px;
+    display:none;
+    z-index:20;
+    cursor:pointer;
+}
 .item:hover .delete-item,.item.selected .delete-item{display:block}
 
 /* RECTANGULO DE SELECCION */
@@ -147,7 +215,6 @@ const selectionBox=document.getElementById("selectionBox");
 
 let nextX=40,nextY=40;
 
-// SELECCION MULTIPLE
 let selectedItems=new Set();
 let selectedItem=null;
 
@@ -158,7 +225,14 @@ let movePositions=[];
 
 let selecting=false;
 let selectionStartX=0,selectionStartY=0;
+let selectionCurrentX=0,selectionCurrentY=0;
 let selectionAdditive=false;
+
+let resizingItem=null;
+let resizeStartX=0;
+let resizeStartWidth=0;
+
+let copiedItems=[];
 
 let contextX=100,contextY=100;
 let drawingMode=false,isDrawing=false,currentStroke=null;
@@ -167,11 +241,10 @@ let undoStack=[],redoStack=[];
 const MAX_HISTORY=20;
 
 let audioContext=null;
-const audioPlayers=new WeakMap();
 let pinterestScriptLoading=false;
 
 // --------------------------------------------------
-// HISTORIAL: DESHACER Y REHACER
+// HISTORIAL
 // --------------------------------------------------
 
 function captureState(){
@@ -180,33 +253,26 @@ function captureState(){
 
 function commitHistory(before){
     if(!before)return;
-
     const after=captureState();
     if(before===after)return;
 
     undoStack.push(before);
-
     if(undoStack.length>MAX_HISTORY)undoStack.shift();
-
     redoStack=[];
 }
 
 function undo(){
     if(!undoStack.length)return;
-
     const current=captureState();
     const previous=undoStack.pop();
-
     redoStack.push(current);
     restoreProject(JSON.parse(previous));
 }
 
 function redo(){
     if(!redoStack.length)return;
-
     const current=captureState();
     const next=redoStack.pop();
-
     undoStack.push(current);
     restoreProject(JSON.parse(next));
 }
@@ -261,11 +327,9 @@ async function addFiles(files,dropX,dropY){
     for(const file of files){
         const type=file.type||"";
 
-        if(
-            !type.startsWith("image/")&&
-            !type.startsWith("audio/")&&
-            !type.startsWith("video/")
-        )continue;
+        if(!type.startsWith("image/")&&
+           !type.startsWith("audio/")&&
+           !type.startsWith("video/"))continue;
 
         try{
             const dataURL=await readFile(file);
@@ -294,7 +358,7 @@ async function addFiles(files,dropX,dropY){
 }
 
 // --------------------------------------------------
-// SISTEMA DE SELECCION MULTIPLE
+// SELECCION
 // --------------------------------------------------
 
 function updateSelection(){
@@ -306,72 +370,50 @@ function updateSelection(){
         ?Array.from(selectedItems).at(-1)
         :null;
 
-    deleteSelectedButton.style.display=
-        selectedItems.size?"block":"none";
-
-    deleteSeparator.style.display=
-        selectedItems.size?"block":"none";
+    deleteSelectedButton.style.display=selectedItems.size?"block":"none";
+    deleteSeparator.style.display=selectedItems.size?"block":"none";
 }
 
-// Seleccionar un solo elemento
 function selectItem(item){
     selectedItems.clear();
-
     if(item)selectedItems.add(item);
-
     updateSelection();
 }
 
-// Agregar o quitar elemento con Shift
 function toggleSelectItem(item){
     if(selectedItems.has(item)){
         selectedItems.delete(item);
     }else{
         selectedItems.add(item);
     }
-
     updateSelection();
 }
 
-// Seleccionar todos los elementos
 function selectAllItems(){
     selectedItems.clear();
-
-    board.querySelectorAll(".item").forEach(item=>{
-        selectedItems.add(item);
-    });
-
+    board.querySelectorAll(".item").forEach(item=>selectedItems.add(item));
     updateSelection();
 }
 
-// Eliminar un elemento individual
 function deleteItem(item){
     if(!item)return;
-
     const before=captureState();
 
-    if(activeItems.includes(item)){
-        finishMove();
-    }
+    if(activeItems.includes(item))finishMove();
 
     item.remove();
     selectedItems.delete(item);
-
     updateSelection();
     updateHint();
-
     commitHistory(before);
 }
 
-// Eliminar todos los seleccionados
 function deleteSelectedItems(){
     if(!selectedItems.size)return;
 
     const before=captureState();
 
-    selectedItems.forEach(item=>{
-        item.remove();
-    });
+    selectedItems.forEach(item=>item.remove());
 
     selectedItems.clear();
     activeItems=[];
@@ -380,7 +422,6 @@ function deleteSelectedItems(){
     updateSelection();
     updateHint();
     hideMenu();
-
     commitHistory(before);
 }
 
@@ -389,15 +430,58 @@ function deleteSelectedItem(){
 }
 
 // --------------------------------------------------
-// REPRODUCTOR DE AUDIO CON ESPECTRO COMPLETO
+// COPIAR Y PEGAR
+// --------------------------------------------------
+
+function copySelectedItems(){
+    if(!selectedItems.size)return;
+
+    copiedItems=Array.from(selectedItems).map(item=>getItemData(item));
+
+    // Guardar posiciones relativas para mantener la distribución.
+    const minX=Math.min(...copiedItems.map(item=>item.x));
+    const minY=Math.min(...copiedItems.map(item=>item.y));
+
+    copiedItems=copiedItems.map(item=>({
+        ...item,
+        relativeX:item.x-minX,
+        relativeY:item.y-minY
+    }));
+}
+
+function pasteCopiedItems(){
+    if(!copiedItems.length)return;
+
+    const before=captureState();
+
+    const newItems=[];
+
+    copiedItems.forEach(data=>{
+        const newItem=createItem({
+            ...data,
+            x:data.x+25,
+            y:data.y+25,
+            z:++highestZ
+        });
+
+        newItems.push(newItem);
+    });
+
+    selectedItems.clear();
+    newItems.forEach(item=>selectedItems.add(item));
+
+    updateSelection();
+    commitHistory(before);
+}
+
+// --------------------------------------------------
+// REPRODUCTOR DE AUDIO
 // --------------------------------------------------
 
 function formatTime(seconds){
     if(!Number.isFinite(seconds))return "0:00";
-
     const minutes=Math.floor(seconds/60);
     const secs=Math.floor(seconds%60).toString().padStart(2,"0");
-
     return minutes+":"+secs;
 }
 
@@ -414,7 +498,6 @@ function setupAudioPlayer(item,audio,visualizer){
     function drawIdle(){
         const w=visualizer.width;
         const h=visualizer.height;
-
         vctx.clearRect(0,0,w,h);
 
         const bars=64;
@@ -423,15 +506,8 @@ function setupAudioPlayer(item,audio,visualizer){
 
         for(let i=0;i<bars;i++){
             const barHeight=3+Math.abs(Math.sin(i*.35))*5;
-
             vctx.fillStyle="#ffffff";
-
-            vctx.fillRect(
-                i*(barWidth+gap),
-                h-barHeight,
-                barWidth,
-                barHeight
-            );
+            vctx.fillRect(i*(barWidth+gap),h-barHeight,barWidth,barHeight);
         }
     }
 
@@ -439,24 +515,18 @@ function setupAudioPlayer(item,audio,visualizer){
         if(analyser)return;
 
         try{
-            const AudioContextClass=
-                window.AudioContext||window.webkitAudioContext;
-
+            const AudioContextClass=window.AudioContext||window.webkitAudioContext;
             if(!AudioContextClass)return;
 
-            if(!audioContext){
-                audioContext=new AudioContextClass();
-            }
+            if(!audioContext)audioContext=new AudioContextClass();
 
             analyser=audioContext.createAnalyser();
-
             analyser.fftSize=4096;
-            analyser.smoothingTimeConstant=0.78;
+            analyser.smoothingTimeConstant=.78;
             analyser.minDecibels=-90;
             analyser.maxDecibels=-20;
 
             source=audioContext.createMediaElementSource(audio);
-
             source.connect(analyser);
             analyser.connect(audioContext.destination);
 
@@ -469,7 +539,6 @@ function setupAudioPlayer(item,audio,visualizer){
         if(!analyser||audio.paused)return;
 
         const data=new Uint8Array(analyser.frequencyBinCount);
-
         analyser.getByteFrequencyData(data);
 
         const w=visualizer.width;
@@ -489,21 +558,10 @@ function setupAudioPlayer(item,audio,visualizer){
             const startFreq=minFreq*Math.pow(maxFreq/minFreq,i/bars);
             const endFreq=minFreq*Math.pow(maxFreq/minFreq,(i+1)/bars);
 
-            const startIndex=Math.max(
-                0,
-                Math.floor(startFreq/nyquist*data.length)
-            );
+            const startIndex=Math.max(0,Math.floor(startFreq/nyquist*data.length));
+            const endIndex=Math.min(data.length,Math.max(startIndex+1,Math.ceil(endFreq/nyquist*data.length)));
 
-            const endIndex=Math.min(
-                data.length,
-                Math.max(
-                    startIndex+1,
-                    Math.ceil(endFreq/nyquist*data.length)
-                )
-            );
-
-            let sum=0;
-            let count=0;
+            let sum=0,count=0;
 
             for(let j=startIndex;j<endIndex;j++){
                 sum+=data[j];
@@ -511,17 +569,11 @@ function setupAudioPlayer(item,audio,visualizer){
             }
 
             const value=count?sum/count/255:0;
-            const normalized=Math.pow(value,0.8);
+            const normalized=Math.pow(value,.8);
             const barHeight=Math.max(2,normalized*(h-12));
 
             vctx.fillStyle="#ffffff";
-
-            vctx.fillRect(
-                i*(barWidth+gap),
-                h-barHeight,
-                barWidth,
-                barHeight
-            );
+            vctx.fillRect(i*(barWidth+gap),h-barHeight,barWidth,barHeight);
         }
 
         animationId=requestAnimationFrame(animate);
@@ -540,7 +592,6 @@ function setupAudioPlayer(item,audio,visualizer){
             }catch(error){
                 console.warn("No se pudo reproducir el audio",error);
             }
-
         }else{
             audio.pause();
         }
@@ -548,7 +599,6 @@ function setupAudioPlayer(item,audio,visualizer){
 
     audio.addEventListener("play",()=>{
         playButton.textContent="Ⅱ";
-
         if(analyser){
             cancelAnimationFrame(animationId);
             animate();
@@ -607,7 +657,6 @@ function extractPinterestURL(value){
         if(!/(^|\.)pinterest\.(com|cl)$/i.test(url.hostname))return null;
 
         const match=url.pathname.match(/\/pin\/(\d+)/i);
-
         if(!match)return null;
 
         return "https://www.pinterest.com/pin/"+match[1]+"/";
@@ -628,7 +677,6 @@ function loadPinterestScript(){
     pinterestScriptLoading=true;
 
     const script=document.createElement("script");
-
     script.src="https://assets.pinterest.com/js/pinit.js";
     script.async=true;
     script.defer=true;
@@ -636,10 +684,7 @@ function loadPinterestScript(){
 
     script.onload=()=>{
         pinterestScriptLoading=false;
-
-        if(window.PinUtils&&window.PinUtils.build){
-            window.PinUtils.build();
-        }
+        if(window.PinUtils&&window.PinUtils.build)window.PinUtils.build();
     };
 
     script.onerror=()=>{
@@ -659,13 +704,7 @@ function addPinterestPin(url,x,y){
     }
 
     const before=captureState();
-
-    createItem({
-        type:"pinterest",
-        url:pinURL,
-        x,y
-    });
-
+    createItem({type:"pinterest",url:pinURL,x,y});
     commitHistory(before);
 }
 
@@ -684,13 +723,14 @@ function createItem(data){
     if(data.z)highestZ=Math.max(highestZ,Number(data.z));
 
     if(data.width)item.style.width=data.width+"px";
-    if(data.height)item.style.height=data.height+"px";
+    if(data.height&&data.type!=="image"&&data.type!=="video"){
+        item.style.height=data.height+"px";
+    }
 
     if(data.type==="image"){
         item.classList.add("image-item");
 
         const img=document.createElement("img");
-
         img.src=data.src;
         img.alt=data.name||"Imagen";
         img.referrerPolicy="no-referrer";
@@ -702,34 +742,28 @@ function createItem(data){
         item.classList.add("audio-item");
 
         const title=document.createElement("div");
-
         title.className="audio-title";
         title.textContent=data.name||"Audio";
 
         const visualizer=document.createElement("canvas");
-
         visualizer.className="spectrum";
         visualizer.width=620;
         visualizer.height=150;
 
         const controls=document.createElement("div");
-
         controls.className="audio-controls";
 
         const play=document.createElement("button");
-
         play.className="play-button";
         play.type="button";
         play.textContent="▶";
         play.title="Reproducir / Pausar";
 
         const current=document.createElement("span");
-
         current.className="audio-time current-time";
         current.textContent="0:00";
 
         const seek=document.createElement("input");
-
         seek.type="range";
         seek.className="audio-seek";
         seek.min="0";
@@ -738,12 +772,10 @@ function createItem(data){
         seek.title="Progreso";
 
         const duration=document.createElement("span");
-
         duration.className="audio-time duration";
         duration.textContent="0:00";
 
         const volume=document.createElement("input");
-
         volume.type="range";
         volume.className="audio-volume";
         volume.min="0";
@@ -753,13 +785,11 @@ function createItem(data){
         volume.title="Volumen";
 
         const audio=document.createElement("audio");
-
         audio.className="audio-element";
         audio.src=data.src;
         audio.preload="metadata";
 
         controls.append(play,current,seek,duration,volume);
-
         item.append(title,visualizer,controls,audio);
 
         setupAudioPlayer(item,audio,visualizer);
@@ -769,9 +799,9 @@ function createItem(data){
         item.classList.add("video-item");
 
         const video=document.createElement("video");
-
         video.src=data.src;
         video.controls=true;
+        video.loop=true;
         video.preload="metadata";
         video.playsInline=true;
 
@@ -782,22 +812,18 @@ function createItem(data){
         item.classList.add("pinterest-item");
 
         const heading=document.createElement("div");
-
         heading.className="pin-heading";
         heading.textContent="PINTEREST VIDEO / PIN";
 
         const widget=document.createElement("div");
-
         widget.className="pin-widget";
 
         const anchor=document.createElement("a");
-
         anchor.href=data.url;
         anchor.setAttribute("data-pin-do","embedPin");
         anchor.setAttribute("data-pin-width","large");
 
         const fallback=document.createElement("a");
-
         fallback.className="pin-fallback";
         fallback.href=data.url;
         fallback.target="_blank";
@@ -805,7 +831,6 @@ function createItem(data){
         fallback.textContent="Abrir Pin en Pinterest";
 
         widget.appendChild(anchor);
-
         item.append(heading,widget,fallback);
 
         setTimeout(loadPinterestScript,100);
@@ -815,12 +840,10 @@ function createItem(data){
         item.classList.add("text-item");
 
         const handle=document.createElement("div");
-
         handle.className="text-handle";
         handle.textContent="TEXTO · ARRASTRAR";
 
         const content=document.createElement("div");
-
         content.className="text-content";
         content.contentEditable="true";
         content.textContent=data.content||"Escribe aquí...";
@@ -845,8 +868,8 @@ function createItem(data){
         item.style.width=(data.width||260)+"px";
     }
 
+    // BOTON DE ELIMINAR FUERA DEL RECUADRO
     const deleteButton=document.createElement("button");
-
     deleteButton.className="delete-item";
     deleteButton.type="button";
     deleteButton.textContent="×";
@@ -863,11 +886,55 @@ function createItem(data){
 
     item.appendChild(deleteButton);
 
+    // CONTROLADOR DE REDIMENSIONAMIENTO
+    if(data.type==="image"||data.type==="video"){
+        const resizeHandle=document.createElement("div");
+        resizeHandle.className="resize-handle";
+        resizeHandle.title="Arrastrar para ampliar o reducir";
+
+        resizeHandle.addEventListener("pointerdown",event=>{
+            event.preventDefault();
+            event.stopPropagation();
+
+            resizingItem=item;
+            resizeStartX=event.clientX;
+            resizeStartWidth=item.offsetWidth;
+            resizeHandle.setPointerCapture(event.pointerId);
+
+            item._resizeBefore=captureState();
+        });
+
+        item.appendChild(resizeHandle);
+    }
+
     board.appendChild(item);
 
-    updateHint();
+    if(data.type==="image"){
+        const img=item.querySelector("img");
+        img.addEventListener("load",()=>{
+            if(!data.width&&!item._manuallySized){
+                item.style.width="260px";
+            }
+        });
+    }
 
+    updateHint();
     return item;
+}
+
+// --------------------------------------------------
+// REDIMENSIONAR IMAGEN Y VIDEO
+// --------------------------------------------------
+
+function finishResize(){
+    if(!resizingItem)return;
+
+    if(resizingItem._resizeBefore){
+        commitHistory(resizingItem._resizeBefore);
+        resizingItem._resizeBefore=null;
+    }
+
+    resizingItem=null;
 }
 
 function updateHint(){
@@ -891,11 +958,9 @@ board.addEventListener("dragleave",event=>{
 
 board.addEventListener("drop",async event=>{
     event.preventDefault();
-
     dropMessage.style.display="none";
 
     const rect=board.getBoundingClientRect();
-
     const x=event.clientX-rect.left;
     const y=event.clientY-rect.top;
 
@@ -912,7 +977,6 @@ board.addEventListener("drop",async event=>{
 
     if(html){
         const doc=new DOMParser().parseFromString(html,"text/html");
-
         const anchor=doc.querySelector("a[href*='pinterest.']");
         const img=doc.querySelector("img");
 
@@ -920,10 +984,8 @@ board.addEventListener("drop",async event=>{
 
         if(!link&&img){
             const imgLink=img.src||img.getAttribute("src");
-
             if(imgLink){
                 const pinFromImage=extractPinterestURL(imgLink);
-
                 if(pinFromImage)link=pinFromImage;
             }
         }
@@ -932,26 +994,23 @@ board.addEventListener("drop",async event=>{
             const imageURL=img.src||img.getAttribute("src");
 
             if(imageURL){
+                const before=captureState();
                 createItem({
                     type:"image",
                     name:"Imagen web",
                     src:imageURL,
                     x,y
                 });
-
+                commitHistory(before);
                 return;
             }
         }
     }
 
-    const candidates=[uriList,plain]
-        .filter(Boolean)
-        .join("\n")
-        .split("\n");
+    const candidates=[uriList,plain].filter(Boolean).join("\n").split("\n");
 
     for(const candidate of candidates){
         const cleaned=candidate.trim();
-
         if(!cleaned||cleaned.startsWith("#"))continue;
 
         const pin=extractPinterestURL(cleaned);
@@ -972,17 +1031,21 @@ board.addEventListener("drop",async event=>{
     );
 
     if(possibleURL){
+        const before=captureState();
+
         createItem({
             type:"image",
             name:"Imagen web",
             src:possibleURL.trim(),
             x,y
         });
+
+        commitHistory(before);
     }
 });
 
 // --------------------------------------------------
-// SELECCION RECTANGULAR Y MOVIMIENTO MULTIPLE
+// POSICION Y SELECCION RECTANGULAR
 // --------------------------------------------------
 
 function getBoardPosition(event){
@@ -994,7 +1057,6 @@ function getBoardPosition(event){
     };
 }
 
-// Detectar si un elemento intersecta el rectángulo
 function intersectsSelection(item,x1,y1,x2,y2){
     const rect=item.getBoundingClientRect();
     const boardRect=board.getBoundingClientRect();
@@ -1004,24 +1066,13 @@ function intersectsSelection(item,x1,y1,x2,y2){
     const right=left+rect.width;
     const bottom=top+rect.height;
 
-    return (
-        right>=x1&&
-        left<=x2&&
-        bottom>=y1&&
-        top<=y2
-    );
+    return right>=x1&&left<=x2&&bottom>=y1&&top<=y2;
 }
 
 board.addEventListener("pointerdown",event=>{
-    if(drawingMode)return;
-
-    if(event.button!==0)return;
+    if(drawingMode||event.button!==0)return;
 
     const item=event.target.closest(".item");
-
-    // ----------------------------------------------
-    // CLICK SOBRE ESPACIO VACIO: SELECCION RECTANGULAR
-    // ----------------------------------------------
 
     if(!item){
         hideMenu();
@@ -1029,71 +1080,49 @@ board.addEventListener("pointerdown",event=>{
         const pos=getBoardPosition(event);
 
         selecting=true;
-
         selectionStartX=pos.x;
         selectionStartY=pos.y;
+        selectionCurrentX=pos.x;
+        selectionCurrentY=pos.y;
 
         selectionAdditive=event.shiftKey;
 
         selectionBox.style.display="block";
-
         selectionBox.style.left=pos.x+"px";
         selectionBox.style.top=pos.y+"px";
         selectionBox.style.width="0px";
         selectionBox.style.height="0px";
 
-        if(!selectionAdditive){
-            selectItem(null);
-        }
+        if(!selectionAdditive)selectItem(null);
 
         try{
             board.setPointerCapture(event.pointerId);
         }catch(error){}
 
         event.preventDefault();
-
         return;
     }
 
-    // ----------------------------------------------
-    // CLICK SOBRE UN ELEMENTO
-    // ----------------------------------------------
-
     const isControl=event.target.closest(
-        "audio,video,button,input,textarea,[contenteditable='true'],.audio-controls"
+        "audio,video,button,input,textarea,[contenteditable='true'],.audio-controls,.resize-handle"
     );
 
     if(event.target.closest(".delete-item"))return;
 
-    // SHIFT + CLICK: AGREGAR O QUITAR SELECCION
     if(event.shiftKey){
         toggleSelectItem(item);
     }else{
-        // Si el elemento no estaba seleccionado,
-        // se convierte en la única selección.
-        if(!selectedItems.has(item)){
-            selectItem(item);
-        }
+        if(!selectedItems.has(item))selectItem(item);
     }
 
-    // No mover si se hizo click en controles.
     if(isControl)return;
 
-    // El contenido editable se mueve desde su cabecera.
-    if(
-        item.classList.contains("text-item")&&
-        !event.target.closest(".text-handle")
-    )return;
+    if(item.classList.contains("text-item")&&
+       !event.target.closest(".text-handle"))return;
 
-    // Si Shift deseleccionó el elemento, no mover.
     if(!selectedItems.has(item))return;
 
-    // ----------------------------------------------
-    // MOVER GRUPO SELECCIONADO
-    // ----------------------------------------------
-
     activeItems=Array.from(selectedItems);
-
     activeItem=item;
 
     moveStartX=event.clientX;
@@ -1106,31 +1135,38 @@ board.addEventListener("pointerdown",event=>{
     }));
 
     activeItem._moveBefore=captureState();
-
-    // Traer el elemento pulsado al frente.
     item.style.zIndex=++highestZ;
 
     try{
         item.setPointerCapture(event.pointerId);
     }catch(error){}
-
 });
 
-// Movimiento del ratón
 board.addEventListener("pointermove",event=>{
 
-    // ----------------------------------------------
-    // DIBUJAR RECTANGULO DE SELECCION
-    // ----------------------------------------------
+    // REDIMENSIONAR
+    if(resizingItem){
+        const deltaX=event.clientX-resizeStartX;
+        const newWidth=Math.max(150,resizeStartWidth+deltaX);
 
+        resizingItem.style.width=newWidth+"px";
+        resizingItem._manuallySized=true;
+
+        return;
+    }
+
+    // SELECCION EN CUALQUIER DIRECCION
     if(selecting){
         const pos=getBoardPosition(event);
 
-        const left=Math.min(selectionStartX,pos.x);
-        const top=Math.min(selectionStartY,pos.y);
+        selectionCurrentX=pos.x;
+        selectionCurrentY=pos.y;
 
-        const width=Math.abs(pos.x-selectionStartX);
-        const height=Math.abs(pos.y-selectionStartY);
+        const left=Math.min(selectionStartX,selectionCurrentX);
+        const top=Math.min(selectionStartY,selectionCurrentY);
+
+        const width=Math.abs(selectionCurrentX-selectionStartX);
+        const height=Math.abs(selectionCurrentY-selectionStartY);
 
         selectionBox.style.left=left+"px";
         selectionBox.style.top=top+"px";
@@ -1140,10 +1176,7 @@ board.addEventListener("pointermove",event=>{
         return;
     }
 
-    // ----------------------------------------------
-    // MOVER TODOS LOS ELEMENTOS SELECCIONADOS
-    // ----------------------------------------------
-
+    // MOVER GRUPO
     if(!activeItems.length)return;
 
     const deltaX=event.clientX-moveStartX;
@@ -1155,9 +1188,7 @@ board.addEventListener("pointermove",event=>{
     });
 });
 
-// Finalizar movimiento o selección
 function finishMove(){
-
     if(activeItem&&activeItem._moveBefore){
         commitHistory(activeItem._moveBefore);
         activeItem._moveBefore=null;
@@ -1169,20 +1200,16 @@ function finishMove(){
 }
 
 function finishSelection(){
-
     if(!selecting)return;
 
     selecting=false;
 
-    const rect=selectionBox.getBoundingClientRect();
-    const boardRect=board.getBoundingClientRect();
+    // Normalizar coordenadas independientemente del sentido del arrastre.
+    const x1=Math.min(selectionStartX,selectionCurrentX);
+    const y1=Math.min(selectionStartY,selectionCurrentY);
+    const x2=Math.max(selectionStartX,selectionCurrentX);
+    const y2=Math.max(selectionStartY,selectionCurrentY);
 
-    const x1=Math.min(selectionStartX,selectionStartX+(parseFloat(selectionBox.style.width)||0));
-    const y1=Math.min(selectionStartY,selectionStartY+(parseFloat(selectionBox.style.height)||0));
-    const x2=x1+(parseFloat(selectionBox.style.width)||0);
-    const y2=y1+(parseFloat(selectionBox.style.height)||0);
-
-    // Agregar elementos que estén dentro del rectángulo.
     board.querySelectorAll(".item").forEach(item=>{
         if(intersectsSelection(item,x1,y1,x2,y2)){
             selectedItems.add(item);
@@ -1190,11 +1217,15 @@ function finishSelection(){
     });
 
     selectionBox.style.display="none";
-
     updateSelection();
 }
 
 board.addEventListener("pointerup",()=>{
+    if(resizingItem){
+        finishResize();
+        return;
+    }
+
     if(selecting){
         finishSelection();
         return;
@@ -1209,6 +1240,7 @@ board.addEventListener("pointercancel",()=>{
         selectionBox.style.display="none";
     }
 
+    finishResize();
     finishMove();
 });
 
@@ -1223,17 +1255,12 @@ board.addEventListener("contextmenu",event=>{
 
     const item=event.target.closest(".item");
 
-    // Mantener la selección múltiple si el elemento
-    // sobre el que se abre el menú ya está seleccionado.
     if(item&&!selectedItems.has(item)){
         selectItem(item);
     }
 
-    deleteSelectedButton.style.display=
-        selectedItems.size?"block":"none";
-
-    deleteSeparator.style.display=
-        selectedItems.size?"block":"none";
+    deleteSelectedButton.style.display=selectedItems.size?"block":"none";
+    deleteSeparator.style.display=selectedItems.size?"block":"none";
 
     const rect=board.getBoundingClientRect();
 
@@ -1245,21 +1272,12 @@ board.addEventListener("contextmenu",event=>{
     const menuWidth=200;
     const menuHeight=contextMenu.offsetHeight;
 
-    contextMenu.style.left=Math.min(
-        event.clientX,
-        window.innerWidth-menuWidth-8
-    )+"px";
-
-    contextMenu.style.top=Math.min(
-        event.clientY,
-        window.innerHeight-menuHeight-8
-    )+"px";
+    contextMenu.style.left=Math.min(event.clientX,window.innerWidth-menuWidth-8)+"px";
+    contextMenu.style.top=Math.min(event.clientY,window.innerHeight-menuHeight-8)+"px";
 });
 
 document.addEventListener("pointerdown",event=>{
-    if(!contextMenu.contains(event.target)){
-        hideMenu();
-    }
+    if(!contextMenu.contains(event.target))hideMenu();
 });
 
 function hideMenu(){
@@ -1283,9 +1301,7 @@ document.getElementById("addText").onclick=()=>{
     });
 
     selectItem(item);
-
     commitHistory(before);
-
     hideMenu();
 };
 
@@ -1304,31 +1320,25 @@ function resizeCanvas(){
     canvas.style.height=rect.height+"px";
 
     ctx.setTransform(dpr,0,0,dpr,0,0);
-
     redrawStrokes();
 }
 
 window.addEventListener("resize",resizeCanvas);
-
-resizeCanvas();
 
 function redrawStrokes(){
     const rect=board.getBoundingClientRect();
     const dpr=window.devicePixelRatio||1;
 
     ctx.save();
-
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,rect.width,rect.height);
 
     for(const stroke of strokes){
         if(!stroke.points||!stroke.points.length)continue;
 
-        ctx.globalCompositeOperation=
-            stroke.mode==="eraser"?"destination-out":"source-over";
+        ctx.globalCompositeOperation=stroke.mode==="eraser"?"destination-out":"source-over";
 
         ctx.beginPath();
-
         ctx.strokeStyle=stroke.color||"#3888fc";
         ctx.lineWidth=stroke.width||3;
         ctx.lineCap="round";
@@ -1341,17 +1351,13 @@ function redrawStrokes(){
         }
 
         if(stroke.points.length===1){
-            ctx.lineTo(
-                stroke.points[0].x+.1,
-                stroke.points[0].y+.1
-            );
+            ctx.lineTo(stroke.points[0].x+.1,stroke.points[0].y+.1);
         }
 
         ctx.stroke();
     }
 
     ctx.globalCompositeOperation="source-over";
-
     ctx.restore();
 }
 
@@ -1366,20 +1372,15 @@ function setDrawingMode(mode){
     if(mode==="pen"){
         penStatus.textContent="LÁPIZ ACTIVADO · ESC para salir";
         penStatus.style.display="block";
-
     }else if(mode==="eraser"){
         penStatus.textContent="GOMA ACTIVADA · ESC para salir";
         penStatus.style.display="block";
-
     }else{
         penStatus.style.display="none";
     }
 
-    togglePenButton.textContent=
-        mode==="pen"?"Desactivar lápiz":"Activar lápiz";
-
-    toggleEraserButton.textContent=
-        mode==="eraser"?"Desactivar goma":"Activar goma";
+    togglePenButton.textContent=mode==="pen"?"Desactivar lápiz":"Activar lápiz";
+    toggleEraserButton.textContent=mode==="eraser"?"Desactivar goma":"Activar goma";
 }
 
 togglePenButton.onclick=()=>{
@@ -1396,7 +1397,6 @@ canvas.addEventListener("pointerdown",event=>{
     if(!drawingMode)return;
 
     event.preventDefault();
-
     isDrawing=true;
 
     const rect=board.getBoundingClientRect();
@@ -1412,7 +1412,6 @@ canvas.addEventListener("pointerdown",event=>{
     };
 
     currentStroke._historyBefore=captureState();
-
     strokes.push(currentStroke);
 
     try{
@@ -1438,9 +1437,7 @@ canvas.addEventListener("pointermove",event=>{
 function stopDrawing(){
     if(currentStroke&&currentStroke._historyBefore){
         const before=currentStroke._historyBefore;
-
         delete currentStroke._historyBefore;
-
         commitHistory(before);
     }
 
@@ -1454,15 +1451,52 @@ canvas.addEventListener("lostpointercapture",stopDrawing);
 
 document.getElementById("clearDrawing").onclick=()=>{
     const before=captureState();
-
     strokes=[];
-
     redrawStrokes();
-
     commitHistory(before);
-
     hideMenu();
 };
+
+// --------------------------------------------------
+// DATOS DE ELEMENTOS
+// --------------------------------------------------
+
+function getItemData(item){
+    const data={
+        x:parseFloat(item.style.left)||0,
+        y:parseFloat(item.style.top)||0,
+        z:parseInt(item.style.zIndex)||3,
+        width:item.offsetWidth,
+        height:item.offsetHeight
+    };
+
+    if(item.classList.contains("image-item")){
+        const img=item.querySelector("img");
+        data.type="image";
+        data.src=img.src;
+        data.name=img.alt;
+
+    }else if(item.classList.contains("audio-item")){
+        data.type="audio";
+        data.src=item.querySelector("audio").src;
+        data.name=item.querySelector(".audio-title").textContent;
+
+    }else if(item.classList.contains("video-item")){
+        data.type="video";
+        data.src=item.querySelector("video").src;
+        data.name="Video";
+
+    }else if(item.classList.contains("pinterest-item")){
+        data.type="pinterest";
+        data.url=item.querySelector(".pin-widget a").href;
+
+    }else if(item.classList.contains("text-item")){
+        data.type="text";
+        data.content=item.querySelector(".text-content").textContent;
+    }
+
+    return data;
+}
 
 // --------------------------------------------------
 // GUARDAR PROYECTO
@@ -1472,45 +1506,11 @@ function getProjectData(){
     const items=[];
 
     board.querySelectorAll(".item").forEach(item=>{
-        const data={
-            x:parseFloat(item.style.left)||0,
-            y:parseFloat(item.style.top)||0,
-            z:parseInt(item.style.zIndex)||3,
-            width:item.offsetWidth,
-            height:item.offsetHeight
-        };
-
-        if(item.classList.contains("image-item")){
-            const img=item.querySelector("img");
-
-            data.type="image";
-            data.src=img.src;
-            data.name=img.alt;
-
-        }else if(item.classList.contains("audio-item")){
-            data.type="audio";
-            data.src=item.querySelector("audio").src;
-            data.name=item.querySelector(".audio-title").textContent;
-
-        }else if(item.classList.contains("video-item")){
-            data.type="video";
-            data.src=item.querySelector("video").src;
-            data.name="Video";
-
-        }else if(item.classList.contains("pinterest-item")){
-            data.type="pinterest";
-            data.url=item.querySelector(".pin-widget a").href;
-
-        }else if(item.classList.contains("text-item")){
-            data.type="text";
-            data.content=item.querySelector(".text-content").textContent;
-        }
-
-        items.push(data);
+        items.push(getItemData(item));
     });
 
-    return {
-        version:3,
+    return{
+        version:4,
         app:"MusicBoard",
         items,
         strokes
@@ -1533,12 +1533,10 @@ document.getElementById("saveProject").onclick=()=>{
         link.download="mi-proyecto.musicboard";
 
         document.body.appendChild(link);
-
         link.click();
         link.remove();
 
         setTimeout(()=>URL.revokeObjectURL(url),1000);
-
         hideMenu();
 
     }catch(error){
@@ -1560,6 +1558,7 @@ function restoreProject(project){
     activeItem=null;
     activeItems=[];
     movePositions=[];
+    resizingItem=null;
 
     strokes=Array.isArray(project.strokes)
         ?project.strokes.map(stroke=>({
@@ -1574,9 +1573,7 @@ function restoreProject(project){
 
     for(const item of project.items||[]){
         if(!item||!["image","audio","video","text","pinterest"].includes(item.type))continue;
-
         createItem(item);
-
         highestZ=Math.max(highestZ,Number(item.z)||3);
     }
 
@@ -1591,7 +1588,6 @@ document.getElementById("loadProject").onclick=()=>{
 
 projectInput.onchange=async event=>{
     const file=event.target.files[0];
-
     if(!file)return;
 
     try{
@@ -1602,16 +1598,13 @@ projectInput.onchange=async event=>{
         }
 
         const before=captureState();
-
         restoreProject(project);
-
         commitHistory(before);
 
         alert("Proyecto cargado correctamente.");
 
     }catch(error){
         console.error(error);
-
         alert("No se pudo cargar este proyecto. Comprueba que sea un .musicboard válido.");
     }
 
@@ -1627,60 +1620,54 @@ document.addEventListener("keydown",event=>{
         "input,textarea,[contenteditable='true']"
     );
 
-    // CTRL + A: SELECCIONAR TODO
-    if(
-        (event.ctrlKey||event.metaKey)&&
-        event.key.toLowerCase()==="a"&&
-        !typing
-    ){
+    // CTRL + A
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="a"&&!typing){
         event.preventDefault();
-
         selectAllItems();
-
         return;
     }
 
-    // CTRL + Z: DESHACER
-    if(
-        (event.ctrlKey||event.metaKey)&&
-        event.key.toLowerCase()==="z"&&
-        !typing
-    ){
-        event.preventDefault();
+    // CTRL + C
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="c"&&!typing){
+        if(selectedItems.size){
+            event.preventDefault();
+            copySelectedItems();
+        }
+        return;
+    }
 
+    // CTRL + V
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="v"&&!typing){
+        if(copiedItems.length){
+            event.preventDefault();
+            pasteCopiedItems();
+        }
+        return;
+    }
+
+    // CTRL + Z
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="z"&&!typing){
+        event.preventDefault();
         if(event.shiftKey)redo();
         else undo();
-
         return;
     }
 
-    // CTRL + Y: REHACER
-    if(
-        (event.ctrlKey||event.metaKey)&&
-        event.key.toLowerCase()==="y"&&
-        !typing
-    ){
+    // CTRL + Y
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="y"&&!typing){
         event.preventDefault();
-
         redo();
-
         return;
     }
 
-    // DELETE / BACKSPACE: ELIMINAR SELECCIONADOS
-    if(
-        (event.key==="Delete"||event.key==="Backspace")&&
-        selectedItems.size>0&&
-        !typing
-    ){
+    // DELETE / BACKSPACE
+    if((event.key==="Delete"||event.key==="Backspace")&&selectedItems.size>0&&!typing){
         event.preventDefault();
-
         deleteSelectedItems();
-
         return;
     }
 
-    // ESC: SALIR DE MODOS Y LIMPIAR SELECCION
+    // ESC
     if(event.key==="Escape"){
         hideMenu();
 
@@ -1689,13 +1676,19 @@ document.addEventListener("keydown",event=>{
         selecting=false;
         selectionBox.style.display="none";
 
+        finishResize();
+        finishMove();
+
         selectItem(null);
     }
 });
 
 // --------------------------------------------------
-// FIN
+// INICIALIZACION
 // --------------------------------------------------
+
+resizeCanvas();
+updateHint();
 
 </script>
 </body>
