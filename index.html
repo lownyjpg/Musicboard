@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MusicBoard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #17191d;
+            color: #e8e8e8;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        header {
+            height: 48px;
+            background: #202329;
+            border-bottom: 1px solid #30343b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 18px;
+        }
+
+        .logo {
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            background: #303640;
+            color: #eee;
+            border: 1px solid #414955;
+            border-radius: 5px;
+            padding: 7px 12px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #414955;
+        }
+
+        main {
+            height: calc(100vh - 48px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #777f8b;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">MUSICBOARD</div>
+
+        <div class="toolbar">
+            <button>+ Música</button>
+            <button>+ Imagen</button>
+        </div>
+    </header>
+
+    <main>
+        Tu espacio de trabajo está vacío
+    </main>
+
+</body>
+</html>
