@@ -12,286 +12,136 @@
 body{margin:0;background:#17191d;color:#eee;font-family:Arial,sans-serif;overflow:hidden}
 
 header{
-    height:52px;
-    background:#202329;
-    border-bottom:1px solid #30343b;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    padding:0 20px;
-    position:relative;
-    z-index:10
+    height:52px;background:#202329;border-bottom:1px solid #30343b;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;position:relative;z-index:10
 }
-
-.logo{
-    display:flex;
-    align-items:center;
-    gap:10px;
-    font-size:14px;
-    font-weight:bold;
-    letter-spacing:2px
-}
-
-.logo img{
-    width:27px;
-    height:27px;
-    object-fit:contain
-}
-
+.logo{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:bold;letter-spacing:2px}
+.logo img{width:27px;height:27px;object-fit:contain}
 .toolbar{display:flex;gap:8px;align-items:center}
 
 button{
-    background:#303640;
-    color:#eee;
-    border:1px solid #414955;
-    border-radius:5px;
-    padding:8px 13px;
-    cursor:pointer
+    background:#303640;color:#eee;border:1px solid #414955;
+    border-radius:5px;padding:8px 13px;cursor:pointer
 }
 button:hover{background:#414955}
-
 #aboutButton{margin-left:4px}
+#newProject{border-color:#3888fc}
 
 /* ABOUT */
 #aboutOverlay{
-    display:none;
-    position:fixed;
-    inset:0;
-    background:#000a;
-    z-index:200;
-    align-items:center;
-    justify-content:center;
-    padding:20px
+    display:none;position:fixed;inset:0;background:#000a;z-index:200;
+    align-items:center;justify-content:center;padding:20px
 }
-
 #aboutOverlay.open{display:flex}
-
 #aboutWindow{
-    position:relative;
-    width:100%;
-    max-width:390px;
-    padding:30px;
-    background:#202329;
-    border:1px solid #414955;
-    border-radius:12px;
-    box-shadow:0 15px 50px #0009;
-    text-align:center
+    position:relative;width:100%;max-width:390px;padding:30px;
+    background:#202329;border:1px solid #414955;border-radius:12px;
+    box-shadow:0 15px 50px #0009;text-align:center
 }
-
 #aboutClose{
-    position:absolute;
-    top:12px;
-    right:12px;
-    width:30px;
-    height:30px;
-    padding:0;
-    font-size:20px;
-    line-height:26px
+    position:absolute;top:12px;right:12px;width:30px;height:30px;
+    padding:0;font-size:20px;line-height:26px
 }
-
-.about-logo{
-    width:65px;
-    height:65px;
-    object-fit:contain;
-    margin:5px auto 15px;
-    display:block
-}
-
-.about-title{
-    font-size:19px;
-    font-weight:bold;
-    letter-spacing:2px;
-    margin-bottom:12px
-}
-
-.about-description{
-    color:#aab3c1;
-    font-size:13px;
-    line-height:1.7;
-    margin-bottom:22px
-}
-
-.about-credit{
-    border-top:1px solid #343b46;
-    padding-top:17px;
-    color:#8994a4;
-    font-size:12px;
-    line-height:1.8
-}
-
-.about-credit a{
-    color:#75aaff;
-    text-decoration:none
-}
+.about-logo{width:65px;height:65px;object-fit:contain;margin:5px auto 15px;display:block}
+.about-title{font-size:19px;font-weight:bold;letter-spacing:2px;margin-bottom:12px}
+.about-description{color:#aab3c1;font-size:13px;line-height:1.7;margin-bottom:22px}
+.about-credit{border-top:1px solid #343b46;padding-top:17px;color:#8994a4;font-size:12px;line-height:1.8}
+.about-credit a{color:#75aaff;text-decoration:none}
 .about-credit a:hover{text-decoration:underline}
-
-.about-version{
-    margin-top:20px;
-    color:#697484;
-    font-size:10px;
-    letter-spacing:1.5px
-}
+.about-version{margin-top:20px;color:#697484;font-size:10px;letter-spacing:1.5px}
 
 /* TABLERO */
 #board{
-    position:relative;
-    width:100vw;
-    height:calc(100vh - 52px);
-    overflow:hidden;
-    background-color:#17191d;
+    position:relative;width:100vw;height:calc(100vh - 52px);
+    overflow:hidden;background-color:#17191d;
     background-image:radial-gradient(#30343b 1px,transparent 1px);
-    background-size:24px 24px
+    background-size:24px 24px;background-position:0 0;
+    touch-action:none
 }
-
+#world{
+    position:absolute;inset:0;width:100%;height:100%;
+    transform-origin:0 0;will-change:transform
+}
 #hint{
-    position:absolute;
-    inset:0;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    color:#737b87;
-    font-size:14px;
-    pointer-events:none
+    position:absolute;inset:0;display:flex;align-items:center;
+    justify-content:center;color:#737b87;font-size:14px;pointer-events:none
 }
-
 #dropMessage{
-    display:none;
-    position:absolute;
-    inset:12px;
-    border:2px dashed #3888fc;
-    border-radius:12px;
-    background:#3888fc18;
-    z-index:20;
-    align-items:center;
-    justify-content:center;
-    color:#fff;
-    font-size:18px;
+    display:none;position:absolute;inset:12px;border:2px dashed #3888fc;
+    border-radius:12px;background:#3888fc18;z-index:20;
+    align-items:center;justify-content:center;color:#fff;font-size:18px;
     pointer-events:none
 }
+#viewInfo{
+    position:absolute;bottom:14px;right:16px;z-index:25;
+    color:#8994a4;background:#202329d9;border:1px solid #343b46;
+    padding:6px 9px;border-radius:5px;font-size:11px;
+    pointer-events:none;opacity:.8
+}
+#board.panning{cursor:grabbing}
+#board.pan-ready{cursor:grab}
 
 /* ELEMENTOS */
 .item{
-    position:absolute;
-    left:100px;
-    top:100px;
-    cursor:grab;
-    user-select:none;
-    touch-action:none;
-    z-index:3;
-    overflow:visible
+    position:absolute;left:100px;top:100px;cursor:grab;
+    user-select:none;touch-action:none;z-index:3;overflow:visible
 }
 .item:active{cursor:grabbing}
 .item.selected{outline:2px solid #3888fc;outline-offset:3px}
 
 .image-item,.video-item,.pinterest-item{
-    width:300px;
-    background:#252930;
-    border:1px solid #373e48;
-    border-radius:6px;
-    padding:7px;
-    min-width:150px;
-    min-height:60px;
-    overflow:visible
+    width:300px;background:#252930;border:1px solid #373e48;
+    border-radius:6px;padding:7px;min-width:150px;min-height:60px;overflow:visible
 }
-
 .image-item img{
-    display:block;
-    width:100%;
-    height:auto;
-    max-height:none;
-    border-radius:3px;
-    pointer-events:none
+    display:block;width:100%;height:auto;max-height:none;
+    border-radius:3px;pointer-events:none
 }
-
 .video-item video{
-    display:block;
-    width:100%;
-    height:auto;
-    max-height:none;
-    background:#000;
-    border-radius:3px
+    display:block;width:100%;height:auto;max-height:none;
+    background:#000;border-radius:3px
 }
-
 .pinterest-item{width:340px;min-height:250px}
 .pinterest-item .pin-heading{
-    font-size:11px;
-    color:#9ba6b5;
-    margin:2px 2px 8px;
-    letter-spacing:1px
+    font-size:11px;color:#9ba6b5;margin:2px 2px 8px;letter-spacing:1px
 }
 .pinterest-item .pin-widget{
-    display:flex;
-    justify-content:center;
-    min-height:180px;
-    overflow:visible
+    display:flex;justify-content:center;min-height:180px;overflow:visible
 }
 .pinterest-item a[data-pin-do="embedPin"]{display:block}
 .pinterest-item .pin-fallback{
-    display:block;
-    color:#9dbfff;
-    font-size:12px;
-    margin:8px;
-    text-align:center
+    display:block;color:#9dbfff;font-size:12px;margin:8px;text-align:center
 }
 
 /* REDIMENSIONAR */
 .resize-handle{
-    position:absolute;
-    width:15px;
-    height:15px;
-    right:-5px;
-    bottom:-5px;
-    background:#3888fc;
-    border:2px solid #fff;
-    border-radius:3px;
-    cursor:nwse-resize;
-    z-index:8;
-    display:none;
-    touch-action:none
+    position:absolute;width:15px;height:15px;right:-5px;bottom:-5px;
+    background:#3888fc;border:2px solid #fff;border-radius:3px;
+    cursor:nwse-resize;z-index:8;display:none;touch-action:none
 }
-.item:hover .resize-handle,
-.item.selected .resize-handle{display:block}
+.item:hover .resize-handle,.item.selected .resize-handle{display:block}
 
 /* AUDIO */
 .audio-item{
-    width:340px;
-    padding:13px;
-    background:#20252d;
-    border:1px solid #3a424e;
-    border-radius:8px
+    width:340px;padding:13px;background:#20252d;
+    border:1px solid #3a424e;border-radius:8px;min-width:210px
 }
 .audio-title{
-    font-size:13px;
-    margin-bottom:9px;
-    overflow-wrap:anywhere;
-    color:#e6edf7
+    font-size:13px;margin-bottom:9px;overflow-wrap:anywhere;color:#e6edf7
 }
 .spectrum{
-    display:block;
-    width:100%;
-    height:76px;
-    background:#171c24;
-    border:1px solid #303a49;
-    border-radius:5px;
-    margin-bottom:10px
+    display:block;width:100%;height:76px;background:#171c24;
+    border:1px solid #303a49;border-radius:5px;margin-bottom:10px
 }
 .audio-controls{display:flex;align-items:center;gap:9px}
 .play-button{
-    width:35px;
-    height:35px;
-    flex-shrink:0;
-    border-radius:50%;
-    background:#3888fc;
-    border:0;
-    font-size:15px;
-    padding:0
+    width:35px;height:35px;flex-shrink:0;border-radius:50%;
+    background:#3888fc;border:0;font-size:15px;padding:0
 }
 .play-button:hover{background:#579bff}
 .audio-time{
-    font-size:10px;
-    color:#9ba6b5;
-    white-space:nowrap;
-    font-variant-numeric:tabular-nums
+    font-size:10px;color:#9ba6b5;white-space:nowrap;font-variant-numeric:tabular-nums
 }
 .audio-seek{min-width:0;width:100%;accent-color:#3888fc;cursor:pointer}
 .audio-volume{width:65px;accent-color:#3888fc;cursor:pointer}
@@ -299,127 +149,71 @@ button:hover{background:#414955}
 
 /* TEXTO */
 .text-item{
-    min-width:150px;
-    width:240px;
-    padding:10px;
-    background:#252930;
-    border:1px solid #414955;
-    border-radius:6px;
-    overflow-wrap:anywhere
+    min-width:150px;width:240px;padding:10px;background:#252930;
+    border:1px solid #414955;border-radius:6px;overflow-wrap:anywhere
 }
 .text-handle{
-    font-size:10px;
-    color:#737b87;
-    letter-spacing:1px;
-    margin-bottom:8px;
-    cursor:grab
+    font-size:10px;color:#737b87;letter-spacing:1px;margin-bottom:8px;cursor:grab
 }
 .text-content{
-    min-height:35px;
-    outline:none;
-    white-space:pre-wrap;
-    user-select:text;
-    cursor:text;
-    font-size:14px;
-    line-height:1.5
+    min-height:35px;outline:none;white-space:pre-wrap;
+    user-select:text;cursor:text;font-size:14px;line-height:1.5
 }
 
 /* ELIMINAR */
 .delete-item{
-    position:absolute;
-    top:-15px;
-    right:-15px;
-    width:26px;
-    height:26px;
-    padding:0;
-    border-radius:50%;
-    border:1px solid #596271;
-    background:#252930;
-    color:white;
-    font-size:17px;
-    line-height:22px;
-    display:none;
-    z-index:20;
-    cursor:pointer
+    position:absolute;top:-15px;right:-15px;width:26px;height:26px;
+    padding:0;border-radius:50%;border:1px solid #596271;
+    background:#252930;color:white;font-size:17px;line-height:22px;
+    display:none;z-index:20;cursor:pointer
 }
 .item:hover .delete-item,.item.selected .delete-item{display:block}
 
 /* SELECCION */
 #selectionBox{
-    position:absolute;
-    display:none;
-    border:1px solid #3888fc;
-    background:rgba(56,136,252,.13);
-    z-index:15;
-    pointer-events:none
+    position:absolute;display:none;border:1px solid #3888fc;
+    background:rgba(56,136,252,.13);z-index:15;pointer-events:none
 }
 
 /* CANVAS */
 #drawingCanvas{
-    position:absolute;
-    inset:0;
-    width:100%;
-    height:100%;
-    z-index:2;
-    pointer-events:none
+    position:absolute;inset:0;width:100%;height:100%;
+    z-index:2;pointer-events:none
 }
 #drawingCanvas.active{pointer-events:auto;cursor:crosshair}
 #drawingCanvas.eraser-active{cursor:cell}
 
 /* MENU */
 #contextMenu{
-    display:none;
-    position:fixed;
-    z-index:100;
-    width:200px;
-    padding:6px;
-    background:#252930;
-    border:1px solid #414955;
-    border-radius:7px;
+    display:none;position:fixed;z-index:100;width:200px;padding:6px;
+    background:#252930;border:1px solid #414955;border-radius:7px;
     box-shadow:0 8px 25px #0008
 }
 #contextMenu button{
-    display:block;
-    width:100%;
-    text-align:left;
-    border:none;
-    background:transparent;
-    padding:10px;
-    font-size:13px
+    display:block;width:100%;text-align:left;border:none;
+    background:transparent;padding:10px;font-size:13px
 }
 #contextMenu button:hover{background:#383f49}
 .menu-separator{height:1px;background:#414955;margin:5px 2px}
 .color-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    padding:8px 10px;
-    font-size:12px
+    display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:12px
 }
-#penColor{
-    width:35px;
-    height:25px;
-    border:none;
-    background:transparent;
-    cursor:pointer
-}
-
+#penColor{width:35px;height:25px;border:none;background:transparent;cursor:pointer}
 #fileInput,#projectInput{display:none}
 
 #penStatus{
-    position:fixed;
-    bottom:18px;
-    left:50%;
-    transform:translateX(-50%);
-    background:#252930;
-    border:1px solid #414955;
-    padding:9px 15px;
-    border-radius:6px;
-    color:#9dbfff;
-    font-size:12px;
-    display:none;
-    z-index:30;
-    pointer-events:none
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    background:#252930;border:1px solid #414955;padding:9px 15px;
+    border-radius:6px;color:#9dbfff;font-size:12px;display:none;
+    z-index:30;pointer-events:none
+}
+
+@media(max-width:700px){
+    header{padding:0 8px}
+    .logo{font-size:11px;gap:5px}
+    .logo img{width:22px;height:22px}
+    .toolbar{gap:4px}
+    header button{padding:7px 8px;font-size:11px}
 }
 </style>
 </head>
@@ -433,6 +227,7 @@ button:hover{background:#414955}
     </div>
 
     <div class="toolbar">
+        <button id="newProject" title="Crear proyecto nuevo">+ Proyecto</button>
         <button id="addMusic">+ Música</button>
         <button id="addImage">+ Imagen</button>
         <button id="addVideo">+ Video</button>
@@ -445,31 +240,30 @@ button:hover{background:#414955}
     <div id="aboutWindow">
         <button id="aboutClose" aria-label="Cerrar">×</button>
         <img class="about-logo" src="B.png" alt="MusicBoard logo">
-
         <div class="about-title">MUSICBOARD</div>
-
         <div class="about-description">
             A creative workspace for music producers.<br>
             Organize your music, artwork, videos and visual references
             in one place.
         </div>
-
         <div class="about-credit">
             Created by Lowny.jpg<br>
             <a href="https://www.instagram.com/lowny.jpg/"
-               target="_blank"
-               rel="noopener noreferrer">@lowny.jpg</a>
+               target="_blank" rel="noopener noreferrer">@lowny.jpg</a>
         </div>
-
         <div class="about-version">BETA 1.0</div>
     </div>
 </div>
 
 <main id="board">
-    <div id="hint">Arrastra música, imágenes y videos aquí</div>
+    <div id="world">
+        <div id="hint">Arrastra música, imágenes y videos aquí</div>
+        <canvas id="drawingCanvas"></canvas>
+        <div id="selectionBox"></div>
+    </div>
+
     <div id="dropMessage">Suelta tus archivos aquí</div>
-    <canvas id="drawingCanvas"></canvas>
-    <div id="selectionBox"></div>
+    <div id="viewInfo">Zoom: 100% · Botón central para mover</div>
 </main>
 
 <input id="fileInput" type="file" multiple>
@@ -497,7 +291,14 @@ button:hover{background:#414955}
 <div id="penStatus"></div>
 
 <script>
+"use strict";
+
+// --------------------------------------------------
+// REFERENCIAS
+// --------------------------------------------------
+
 const board=document.getElementById("board");
+const world=document.getElementById("world");
 const input=document.getElementById("fileInput");
 const projectInput=document.getElementById("projectInput");
 const hint=document.getElementById("hint");
@@ -512,6 +313,7 @@ const toggleEraserButton=document.getElementById("toggleEraser");
 const deleteSelectedButton=document.getElementById("deleteSelected");
 const deleteSeparator=document.getElementById("deleteSeparator");
 const selectionBox=document.getElementById("selectionBox");
+const viewInfo=document.getElementById("viewInfo");
 
 const aboutOverlay=document.getElementById("aboutOverlay");
 const aboutButton=document.getElementById("aboutButton");
@@ -536,9 +338,23 @@ let contextX=100,contextY=100;
 let drawingMode=false,isDrawing=false,currentStroke=null;
 let strokes=[],highestZ=3;
 let undoStack=[],redoStack=[];
-const MAX_HISTORY=20;
+
+// Historial limitado para reducir el consumo de memoria.
+const MAX_HISTORY=8;
+
 let audioContext=null;
 let pinterestScriptLoading=false;
+
+// Vista del tablero
+let zoom=1;
+let panX=0;
+let panY=0;
+const MIN_ZOOM=.25;
+const MAX_ZOOM=2.5;
+let panning=false;
+let panPointerId=null;
+let panStartX=0,panStartY=0;
+let panOriginX=0,panOriginY=0;
 
 // --------------------------------------------------
 // ABOUT
@@ -560,6 +376,104 @@ aboutOverlay.addEventListener("click",event=>{
 });
 
 // --------------------------------------------------
+// VISTA: PAN Y ZOOM
+// --------------------------------------------------
+
+function updateView(){
+    world.style.transform=
+        `translate(${panX}px,${panY}px) scale(${zoom})`;
+
+    // Mantiene la cuadrícula alineada con el espacio de trabajo.
+    board.style.backgroundSize=`${24*zoom}px ${24*zoom}px`;
+    board.style.backgroundPosition=`${panX}px ${panY}px`;
+
+    viewInfo.textContent=
+        `Zoom: ${Math.round(zoom*100)}% · Botón central para mover`;
+}
+
+function getWorldPosition(clientX,clientY){
+    const rect=board.getBoundingClientRect();
+
+    return{
+        x:(clientX-rect.left-panX)/zoom,
+        y:(clientY-rect.top-panY)/zoom
+    };
+}
+
+function zoomAt(clientX,clientY,newZoom){
+    const rect=board.getBoundingClientRect();
+
+    const pointX=clientX-rect.left;
+    const pointY=clientY-rect.top;
+
+    const worldX=(pointX-panX)/zoom;
+    const worldY=(pointY-panY)/zoom;
+
+    zoom=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,newZoom));
+
+    panX=pointX-worldX*zoom;
+    panY=pointY-worldY*zoom;
+
+    updateView();
+}
+
+board.addEventListener("wheel",event=>{
+    if(event.target.closest("#contextMenu"))return;
+
+    event.preventDefault();
+
+    const factor=event.deltaY<0?1.1:1/1.1;
+    zoomAt(event.clientX,event.clientY,zoom*factor);
+},{passive:false});
+
+// Movimiento con botón central.
+board.addEventListener("pointerdown",event=>{
+    if(event.button!==1)return;
+
+    event.preventDefault();
+
+    panning=true;
+    panPointerId=event.pointerId;
+    panStartX=event.clientX;
+    panStartY=event.clientY;
+    panOriginX=panX;
+    panOriginY=panY;
+
+    board.classList.add("panning");
+
+    try{
+        board.setPointerCapture(event.pointerId);
+    }catch(error){}
+});
+
+board.addEventListener("pointermove",event=>{
+    if(!panning||event.pointerId!==panPointerId)return;
+
+    panX=panOriginX+(event.clientX-panStartX);
+    panY=panOriginY+(event.clientY-panStartY);
+
+    updateView();
+});
+
+function stopPanning(event){
+    if(!panning)return;
+    if(event&&event.pointerId!==panPointerId)return;
+
+    panning=false;
+    panPointerId=null;
+    board.classList.remove("panning");
+}
+
+board.addEventListener("pointerup",stopPanning);
+board.addEventListener("pointercancel",stopPanning);
+board.addEventListener("lostpointercapture",stopPanning);
+
+// Evita el menú del navegador al presionar el botón central.
+board.addEventListener("auxclick",event=>{
+    if(event.button===1)event.preventDefault();
+});
+
+// --------------------------------------------------
 // HISTORIAL
 // --------------------------------------------------
 
@@ -569,26 +483,35 @@ function captureState(){
 
 function commitHistory(before){
     if(!before)return;
+
     const after=captureState();
     if(before===after)return;
 
     undoStack.push(before);
-    if(undoStack.length>MAX_HISTORY)undoStack.shift();
+
+    if(undoStack.length>MAX_HISTORY){
+        undoStack.shift();
+    }
+
     redoStack=[];
 }
 
 function undo(){
     if(!undoStack.length)return;
+
     const current=captureState();
     const previous=undoStack.pop();
+
     redoStack.push(current);
     restoreProject(JSON.parse(previous));
 }
 
 function redo(){
     if(!redoStack.length)return;
+
     const current=captureState();
     const next=redoStack.pop();
+
     undoStack.push(current);
     restoreProject(JSON.parse(next));
 }
@@ -602,6 +525,41 @@ document.getElementById("redoButton").onclick=()=>{
     redo();
     hideMenu();
 };
+
+// --------------------------------------------------
+// NUEVO PROYECTO
+// --------------------------------------------------
+
+document.getElementById("newProject").addEventListener("click",()=>{
+    const hasContent=board.querySelector(".item")||strokes.length;
+
+    if(hasContent){
+        const confirmNew=confirm(
+            "¿Crear un proyecto nuevo? Se eliminarán los elementos y dibujos actuales. Guarda tu proyecto antes si quieres conservarlo."
+        );
+
+        if(!confirmNew)return;
+    }
+
+    restoreProject({
+        version:5,
+        app:"MusicBoard",
+        items:[],
+        strokes:[]
+    });
+
+    undoStack=[];
+    redoStack=[];
+    selectedItems.clear();
+    copiedItems=[];
+    highestZ=3;
+    nextX=40;
+    nextY=40;
+
+    updateSelection();
+    hideMenu();
+    updateHint();
+});
 
 // --------------------------------------------------
 // IMPORTAR ARCHIVOS
@@ -630,22 +588,36 @@ input.onchange=async event=>{
 function readFile(file){
     return new Promise((resolve,reject)=>{
         const reader=new FileReader();
+
         reader.onload=()=>resolve(reader.result);
-        reader.onerror=reject;
+        reader.onerror=()=>reject(reader.error);
+
         reader.readAsDataURL(file);
     });
 }
 
-async function addFiles(files,dropX,dropY){
-    const before=captureState();
-    let offset=0;
+function nextFrame(){
+    return new Promise(resolve=>requestAnimationFrame(resolve));
+}
 
-    for(const file of files){
+async function addFiles(files,dropX,dropY){
+    const validFiles=Array.from(files).filter(file=>{
         const type=file.type||"";
 
-        if(!type.startsWith("image/")&&
-           !type.startsWith("audio/")&&
-           !type.startsWith("video/"))continue;
+        return type.startsWith("image/")||
+               type.startsWith("audio/")||
+               type.startsWith("video/");
+    });
+
+    if(!validFiles.length)return;
+
+    const before=captureState();
+    let offset=0;
+    let imported=0;
+
+    for(let i=0;i<validFiles.length;i++){
+        const file=validFiles[i];
+        const type=file.type||"";
 
         try{
             const dataURL=await readFile(file);
@@ -660,16 +632,25 @@ async function addFiles(files,dropX,dropY){
             });
 
             offset+=25;
+            imported++;
+
+            // Permite que Chromium actualice la interfaz durante importaciones grandes.
+            if(imported%2===0){
+                await nextFrame();
+            }
 
         }catch(error){
+            console.error("Error al importar:",file.name,error);
             alert("No se pudo importar: "+file.name);
         }
     }
 
     nextX+=30;
     nextY+=30;
+
     updateHint();
-    commitHistory(before);
+
+    if(imported)commitHistory(before);
 }
 
 // --------------------------------------------------
@@ -691,7 +672,9 @@ function updateSelection(){
 
 function selectItem(item){
     selectedItems.clear();
+
     if(item)selectedItems.add(item);
+
     updateSelection();
 }
 
@@ -701,23 +684,30 @@ function toggleSelectItem(item){
     }else{
         selectedItems.add(item);
     }
+
     updateSelection();
 }
 
 function selectAllItems(){
     selectedItems.clear();
-    board.querySelectorAll(".item").forEach(item=>selectedItems.add(item));
+
+    board.querySelectorAll(".item").forEach(item=>{
+        selectedItems.add(item);
+    });
+
     updateSelection();
 }
 
 function deleteItem(item){
     if(!item)return;
+
     const before=captureState();
 
     if(activeItems.includes(item))finishMove();
 
     item.remove();
     selectedItems.delete(item);
+
     updateSelection();
     updateHint();
     commitHistory(before);
@@ -737,6 +727,7 @@ function deleteSelectedItems(){
     updateSelection();
     updateHint();
     hideMenu();
+
     commitHistory(before);
 }
 
@@ -764,16 +755,13 @@ function pasteCopiedItems(){
 
     const before=captureState();
 
-    const minX=Math.min(...copiedItems.map(item=>item.x));
-    const minY=Math.min(...copiedItems.map(item=>item.y));
-
     const newItems=[];
 
     copiedItems.forEach(data=>{
         const newItem=createItem({
             ...data,
-            x:minX+data.relativeX+25,
-            y:minY+data.relativeY+25,
+            x:data.x+25,
+            y:data.y+25,
             z:++highestZ
         });
 
@@ -781,6 +769,7 @@ function pasteCopiedItems(){
     });
 
     selectedItems.clear();
+
     newItems.forEach(item=>selectedItems.add(item));
 
     updateSelection();
@@ -788,13 +777,15 @@ function pasteCopiedItems(){
 }
 
 // --------------------------------------------------
-// REPRODUCTOR DE AUDIO
+// REPRODUCTOR DE AUDIO OPTIMIZADO
 // --------------------------------------------------
 
 function formatTime(seconds){
     if(!Number.isFinite(seconds))return "0:00";
+
     const minutes=Math.floor(seconds/60);
     const secs=Math.floor(seconds%60).toString().padStart(2,"0");
+
     return minutes+":"+secs;
 }
 
@@ -806,21 +797,33 @@ function setupAudioPlayer(item,audio,visualizer){
     const volume=item.querySelector(".audio-volume");
     const vctx=visualizer.getContext("2d");
 
-    let analyser=null,source=null,animationId=null;
+    let analyser=null;
+    let source=null;
+    let animationId=null;
+    let lastFrame=0;
+    let frequencyData=null;
+
+    const bars=48;
+    const gap=3;
 
     function drawIdle(){
         const w=visualizer.width;
         const h=visualizer.height;
+
         vctx.clearRect(0,0,w,h);
 
-        const bars=64;
-        const gap=3;
         const barWidth=(w-gap*(bars-1))/bars;
 
         for(let i=0;i<bars;i++){
             const barHeight=3+Math.abs(Math.sin(i*.35))*5;
+
             vctx.fillStyle="#ffffff";
-            vctx.fillRect(i*(barWidth+gap),h-barHeight,barWidth,barHeight);
+            vctx.fillRect(
+                i*(barWidth+gap),
+                h-barHeight,
+                barWidth,
+                barHeight
+            );
         }
     }
 
@@ -829,40 +832,53 @@ function setupAudioPlayer(item,audio,visualizer){
 
         try{
             const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+
             if(!AudioContextClass)return;
 
-            if(!audioContext)audioContext=new AudioContextClass();
+            if(!audioContext){
+                audioContext=new AudioContextClass();
+            }
 
             analyser=audioContext.createAnalyser();
-            analyser.fftSize=4096;
-            analyser.smoothingTimeConstant=.78;
+
+            // Menor FFT: reduce el trabajo de procesamiento por fotograma.
+            analyser.fftSize=2048;
+            analyser.smoothingTimeConstant=.82;
             analyser.minDecibels=-90;
             analyser.maxDecibels=-20;
 
             source=audioContext.createMediaElementSource(audio);
+
             source.connect(analyser);
             analyser.connect(audioContext.destination);
 
+            // Se reutiliza el mismo array para evitar asignaciones constantes.
+            frequencyData=new Uint8Array(analyser.frequencyBinCount);
+
         }catch(error){
             console.warn("No se pudo iniciar el espectro:",error);
+            analyser=null;
         }
     }
 
-    function animate(){
+    function animate(timestamp){
         if(!analyser||audio.paused)return;
 
-        const data=new Uint8Array(analyser.frequencyBinCount);
-        analyser.getByteFrequencyData(data);
+        animationId=requestAnimationFrame(animate);
+
+        // Limita el espectro a aproximadamente 30 FPS.
+        if(timestamp-lastFrame<33)return;
+        lastFrame=timestamp;
+
+        analyser.getByteFrequencyData(frequencyData);
 
         const w=visualizer.width;
         const h=visualizer.height;
+        const data=frequencyData;
 
         vctx.clearRect(0,0,w,h);
 
-        const bars=64;
-        const gap=3;
         const barWidth=(w-gap*(bars-1))/bars;
-
         const nyquist=audioContext.sampleRate/2;
         const minFreq=35;
         const maxFreq=Math.min(18000,nyquist);
@@ -871,10 +887,17 @@ function setupAudioPlayer(item,audio,visualizer){
             const startFreq=minFreq*Math.pow(maxFreq/minFreq,i/bars);
             const endFreq=minFreq*Math.pow(maxFreq/minFreq,(i+1)/bars);
 
-            const startIndex=Math.max(0,Math.floor(startFreq/nyquist*data.length));
-            const endIndex=Math.min(data.length,Math.max(startIndex+1,Math.ceil(endFreq/nyquist*data.length)));
+            const startIndex=Math.max(
+                0,Math.floor(startFreq/nyquist*data.length)
+            );
 
-            let sum=0,count=0;
+            const endIndex=Math.min(
+                data.length,
+                Math.max(startIndex+1,Math.ceil(endFreq/nyquist*data.length))
+            );
+
+            let sum=0;
+            let count=0;
 
             for(let j=startIndex;j<endIndex;j++){
                 sum+=data[j];
@@ -886,10 +909,13 @@ function setupAudioPlayer(item,audio,visualizer){
             const barHeight=Math.max(2,normalized*(h-12));
 
             vctx.fillStyle="#ffffff";
-            vctx.fillRect(i*(barWidth+gap),h-barHeight,barWidth,barHeight);
+            vctx.fillRect(
+                i*(barWidth+gap),
+                h-barHeight,
+                barWidth,
+                barHeight
+            );
         }
-
-        animationId=requestAnimationFrame(animate);
     }
 
     playButton.addEventListener("click",async()=>{
@@ -912,9 +938,11 @@ function setupAudioPlayer(item,audio,visualizer){
 
     audio.addEventListener("play",()=>{
         playButton.textContent="Ⅱ";
+
         if(analyser){
             cancelAnimationFrame(animationId);
-            animate();
+            lastFrame=0;
+            animationId=requestAnimationFrame(animate);
         }else{
             drawIdle();
         }
@@ -970,6 +998,7 @@ function extractPinterestURL(value){
         if(!/(^|\.)pinterest\.(com|cl)$/i.test(url.hostname))return null;
 
         const match=url.pathname.match(/\/pin\/(\d+)/i);
+
         if(!match)return null;
 
         return "https://www.pinterest.com/pin/"+match[1]+"/";
@@ -994,6 +1023,7 @@ function loadPinterestScript(){
     pinterestScriptLoading=true;
 
     const script=document.createElement("script");
+
     script.src="https://assets.pinterest.com/js/pinit.js";
     script.async=true;
     script.defer=true;
@@ -1001,7 +1031,10 @@ function loadPinterestScript(){
 
     script.onload=()=>{
         pinterestScriptLoading=false;
-        if(window.PinUtils&&window.PinUtils.build)window.PinUtils.build();
+
+        if(window.PinUtils&&window.PinUtils.build){
+            window.PinUtils.build();
+        }
     };
 
     script.onerror=()=>{
@@ -1022,7 +1055,13 @@ function addPinterestPin(url,x,y){
     }
 
     const before=captureState();
-    createItem({type:"pinterest",url:pinURL,x,y});
+
+    createItem({
+        type:"pinterest",
+        url:pinURL,
+        x,y
+    });
+
     commitHistory(before);
 }
 
@@ -1038,9 +1077,13 @@ function createItem(data){
     item.style.top=(data.y??100)+"px";
     item.style.zIndex=data.z??++highestZ;
 
-    if(data.z)highestZ=Math.max(highestZ,Number(data.z));
+    if(data.z){
+        highestZ=Math.max(highestZ,Number(data.z));
+    }
 
-    if(data.width)item.style.width=data.width+"px";
+    if(data.width){
+        item.style.width=data.width+"px";
+    }
 
     if(data.height&&data.type!=="image"&&data.type!=="video"){
         item.style.height=data.height+"px";
@@ -1050,9 +1093,12 @@ function createItem(data){
         item.classList.add("image-item");
 
         const img=document.createElement("img");
+
         img.src=data.src;
         img.alt=data.name||"Imagen";
         img.referrerPolicy="no-referrer";
+        img.decoding="async";
+        img.draggable=false;
 
         item.appendChild(img);
     }
@@ -1066,8 +1112,8 @@ function createItem(data){
 
         const visualizer=document.createElement("canvas");
         visualizer.className="spectrum";
-        visualizer.width=620;
-        visualizer.height=150;
+        visualizer.width=480;
+        visualizer.height=110;
 
         const controls=document.createElement("div");
         controls.className="audio-controls";
@@ -1118,6 +1164,7 @@ function createItem(data){
         item.classList.add("video-item");
 
         const video=document.createElement("video");
+
         video.src=data.src;
         video.controls=true;
         video.loop=true;
@@ -1204,10 +1251,12 @@ function createItem(data){
 
     item.appendChild(deleteButton);
 
-    if(data.type==="image"||data.type==="video"){
+    // Redimensionamiento para imágenes, videos y reproductores.
+    if(["image","video","audio"].includes(data.type)){
         const resizeHandle=document.createElement("div");
+
         resizeHandle.className="resize-handle";
-        resizeHandle.title="Arrastrar para ampliar o reducir";
+        resizeHandle.title="Arrastrar para cambiar el tamaño";
 
         resizeHandle.addEventListener("pointerdown",event=>{
             event.preventDefault();
@@ -1216,7 +1265,10 @@ function createItem(data){
             resizingItem=item;
             resizeStartX=event.clientX;
             resizeStartWidth=item.offsetWidth;
-            resizeHandle.setPointerCapture(event.pointerId);
+
+            try{
+                resizeHandle.setPointerCapture(event.pointerId);
+            }catch(error){}
 
             item._resizeBefore=captureState();
         });
@@ -1224,10 +1276,11 @@ function createItem(data){
         item.appendChild(resizeHandle);
     }
 
-    board.appendChild(item);
+    world.appendChild(item);
 
     if(data.type==="image"){
         const img=item.querySelector("img");
+
         img.addEventListener("load",()=>{
             if(!data.width&&!item._manuallySized){
                 item.style.width="260px";
@@ -1236,11 +1289,12 @@ function createItem(data){
     }
 
     updateHint();
+
     return item;
 }
 
 // --------------------------------------------------
-// REDIMENSIONAR
+// REDIMENSIONAR ELEMENTOS
 // --------------------------------------------------
 
 function finishResize(){
@@ -1255,7 +1309,7 @@ function finishResize(){
 }
 
 function updateHint(){
-    hint.style.display=board.querySelector(".item")?"none":"flex";
+    hint.style.display=world.querySelector(".item")?"none":"flex";
 }
 
 // --------------------------------------------------
@@ -1277,9 +1331,9 @@ board.addEventListener("drop",async event=>{
     event.preventDefault();
     dropMessage.style.display="none";
 
-    const rect=board.getBoundingClientRect();
-    const x=event.clientX-rect.left;
-    const y=event.clientY-rect.top;
+    const pos=getWorldPosition(event.clientX,event.clientY);
+    const x=pos.x;
+    const y=pos.y;
 
     if(event.dataTransfer.files.length){
         await addFiles(event.dataTransfer.files,x,y);
@@ -1301,8 +1355,10 @@ board.addEventListener("drop",async event=>{
 
         if(!link&&img){
             const imgLink=img.src||img.getAttribute("src");
+
             if(imgLink){
                 const pinFromImage=extractPinterestURL(imgLink);
+
                 if(pinFromImage)link=pinFromImage;
             }
         }
@@ -1312,22 +1368,28 @@ board.addEventListener("drop",async event=>{
 
             if(imageURL){
                 const before=captureState();
+
                 createItem({
                     type:"image",
                     name:"Imagen web",
                     src:imageURL,
                     x,y
                 });
+
                 commitHistory(before);
                 return;
             }
         }
     }
 
-    const candidates=[uriList,plain].filter(Boolean).join("\n").split("\n");
+    const candidates=[uriList,plain]
+        .filter(Boolean)
+        .join("\n")
+        .split("\n");
 
     for(const candidate of candidates){
         const cleaned=candidate.trim();
+
         if(!cleaned||cleaned.startsWith("#"))continue;
 
         const pin=extractPinterestURL(cleaned);
@@ -1366,28 +1428,20 @@ board.addEventListener("drop",async event=>{
 // --------------------------------------------------
 
 function getBoardPosition(event){
-    const rect=board.getBoundingClientRect();
-
-    return {
-        x:event.clientX-rect.left,
-        y:event.clientY-rect.top
-    };
+    return getWorldPosition(event.clientX,event.clientY);
 }
 
 function intersectsSelection(item,x1,y1,x2,y2){
-    const rect=item.getBoundingClientRect();
-    const boardRect=board.getBoundingClientRect();
-
-    const left=rect.left-boardRect.left;
-    const top=rect.top-boardRect.top;
-    const right=left+rect.width;
-    const bottom=top+rect.height;
+    const left=parseFloat(item.style.left)||0;
+    const top=parseFloat(item.style.top)||0;
+    const right=left+item.offsetWidth;
+    const bottom=top+item.offsetHeight;
 
     return right>=x1&&left<=x2&&bottom>=y1&&top<=y2;
 }
 
 board.addEventListener("pointerdown",event=>{
-    if(drawingMode||event.button!==0)return;
+    if(drawingMode||event.button!==0||panning)return;
 
     const item=event.target.closest(".item");
 
@@ -1459,13 +1513,15 @@ board.addEventListener("pointerdown",event=>{
 });
 
 board.addEventListener("pointermove",event=>{
+    if(panning)return;
 
     if(resizingItem){
-        const deltaX=event.clientX-resizeStartX;
+        const deltaX=(event.clientX-resizeStartX)/zoom;
         const newWidth=Math.max(150,resizeStartWidth+deltaX);
 
         resizingItem.style.width=newWidth+"px";
         resizingItem._manuallySized=true;
+
         return;
     }
 
@@ -1485,13 +1541,14 @@ board.addEventListener("pointermove",event=>{
         selectionBox.style.top=top+"px";
         selectionBox.style.width=width+"px";
         selectionBox.style.height=height+"px";
+
         return;
     }
 
     if(!activeItems.length)return;
 
-    const deltaX=event.clientX-moveStartX;
-    const deltaY=event.clientY-moveStartY;
+    const deltaX=(event.clientX-moveStartX)/zoom;
+    const deltaY=(event.clientY-moveStartY)/zoom;
 
     movePositions.forEach(position=>{
         position.item.style.left=(position.x+deltaX)+"px";
@@ -1520,7 +1577,7 @@ function finishSelection(){
     const x2=Math.max(selectionStartX,selectionCurrentX);
     const y2=Math.max(selectionStartY,selectionCurrentY);
 
-    board.querySelectorAll(".item").forEach(item=>{
+    world.querySelectorAll(".item").forEach(item=>{
         if(intersectsSelection(item,x1,y1,x2,y2)){
             selectedItems.add(item);
         }
@@ -1572,18 +1629,21 @@ board.addEventListener("contextmenu",event=>{
     deleteSelectedButton.style.display=selectedItems.size?"block":"none";
     deleteSeparator.style.display=selectedItems.size?"block":"none";
 
-    const rect=board.getBoundingClientRect();
+    const pos=getWorldPosition(event.clientX,event.clientY);
 
-    contextX=event.clientX-rect.left;
-    contextY=event.clientY-rect.top;
+    contextX=pos.x;
+    contextY=pos.y;
 
     contextMenu.style.display="block";
 
     const menuWidth=200;
     const menuHeight=contextMenu.offsetHeight;
 
-    contextMenu.style.left=Math.min(event.clientX,window.innerWidth-menuWidth-8)+"px";
-    contextMenu.style.top=Math.min(event.clientY,window.innerHeight-menuHeight-8)+"px";
+    contextMenu.style.left=
+        Math.min(event.clientX,window.innerWidth-menuWidth-8)+"px";
+
+    contextMenu.style.top=
+        Math.min(event.clientY,window.innerHeight-menuHeight-8)+"px";
 });
 
 document.addEventListener("pointerdown",event=>{
@@ -1621,15 +1681,23 @@ document.getElementById("addText").onclick=()=>{
 
 function resizeCanvas(){
     const rect=board.getBoundingClientRect();
-    const dpr=window.devicePixelRatio||1;
 
-    canvas.width=Math.round(rect.width*dpr);
-    canvas.height=Math.round(rect.height*dpr);
+    // Limitar la resolución interna evita consumir memoria excesiva.
+    const dpr=Math.min(window.devicePixelRatio||1,1.5);
+
+    const width=Math.max(1,Math.round(rect.width*dpr));
+    const height=Math.max(1,Math.round(rect.height*dpr));
+
+    if(canvas.width===width&&canvas.height===height)return;
+
+    canvas.width=width;
+    canvas.height=height;
 
     canvas.style.width=rect.width+"px";
     canvas.style.height=rect.height+"px";
 
     ctx.setTransform(dpr,0,0,dpr,0,0);
+
     redrawStrokes();
 }
 
@@ -1637,7 +1705,7 @@ window.addEventListener("resize",resizeCanvas);
 
 function redrawStrokes(){
     const rect=board.getBoundingClientRect();
-    const dpr=window.devicePixelRatio||1;
+    const dpr=Math.min(window.devicePixelRatio||1,1.5);
 
     ctx.save();
     ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -1646,7 +1714,8 @@ function redrawStrokes(){
     for(const stroke of strokes){
         if(!stroke.points||!stroke.points.length)continue;
 
-        ctx.globalCompositeOperation=stroke.mode==="eraser"?"destination-out":"source-over";
+        ctx.globalCompositeOperation=
+            stroke.mode==="eraser"?"destination-out":"source-over";
 
         ctx.beginPath();
         ctx.strokeStyle=stroke.color||"#3888fc";
@@ -1661,7 +1730,10 @@ function redrawStrokes(){
         }
 
         if(stroke.points.length===1){
-            ctx.lineTo(stroke.points[0].x+.1,stroke.points[0].y+.1);
+            ctx.lineTo(
+                stroke.points[0].x+.1,
+                stroke.points[0].y+.1
+            );
         }
 
         ctx.stroke();
@@ -1689,8 +1761,11 @@ function setDrawingMode(mode){
         penStatus.style.display="none";
     }
 
-    togglePenButton.textContent=mode==="pen"?"Desactivar lápiz":"Activar lápiz";
-    toggleEraserButton.textContent=mode==="eraser"?"Desactivar goma":"Activar goma";
+    togglePenButton.textContent=
+        mode==="pen"?"Desactivar lápiz":"Activar lápiz";
+
+    toggleEraserButton.textContent=
+        mode==="eraser"?"Desactivar goma":"Activar goma";
 }
 
 togglePenButton.onclick=()=>{
@@ -1709,15 +1784,15 @@ canvas.addEventListener("pointerdown",event=>{
     event.preventDefault();
     isDrawing=true;
 
-    const rect=board.getBoundingClientRect();
+    const pos=getWorldPosition(event.clientX,event.clientY);
 
     currentStroke={
         mode:drawingMode,
         color:penColor.value,
         width:drawingMode==="eraser"?24:3,
         points:[{
-            x:event.clientX-rect.left,
-            y:event.clientY-rect.top
+            x:pos.x,
+            y:pos.y
         }]
     };
 
@@ -1734,11 +1809,11 @@ canvas.addEventListener("pointerdown",event=>{
 canvas.addEventListener("pointermove",event=>{
     if(!isDrawing||!currentStroke)return;
 
-    const rect=board.getBoundingClientRect();
+    const pos=getWorldPosition(event.clientX,event.clientY);
 
     currentStroke.points.push({
-        x:event.clientX-rect.left,
-        y:event.clientY-rect.top
+        x:pos.x,
+        y:pos.y
     });
 
     redrawStrokes();
@@ -1747,6 +1822,7 @@ canvas.addEventListener("pointermove",event=>{
 function stopDrawing(){
     if(currentStroke&&currentStroke._historyBefore){
         const before=currentStroke._historyBefore;
+
         delete currentStroke._historyBefore;
         commitHistory(before);
     }
@@ -1761,8 +1837,10 @@ canvas.addEventListener("lostpointercapture",stopDrawing);
 
 document.getElementById("clearDrawing").onclick=()=>{
     const before=captureState();
+
     strokes=[];
     redrawStrokes();
+
     commitHistory(before);
     hideMenu();
 };
@@ -1782,6 +1860,7 @@ function getItemData(item){
 
     if(item.classList.contains("image-item")){
         const img=item.querySelector("img");
+
         data.type="image";
         data.src=img.src;
         data.name=img.alt;
@@ -1815,15 +1894,20 @@ function getItemData(item){
 function getProjectData(){
     const items=[];
 
-    board.querySelectorAll(".item").forEach(item=>{
+    world.querySelectorAll(".item").forEach(item=>{
         items.push(getItemData(item));
     });
 
     return{
-        version:4,
+        version:5,
         app:"MusicBoard",
         items,
-        strokes
+        strokes:strokes.map(stroke=>({
+            mode:stroke.mode,
+            color:stroke.color,
+            width:stroke.width,
+            points:stroke.points
+        }))
     };
 }
 
@@ -1847,6 +1931,7 @@ document.getElementById("saveProject").onclick=()=>{
         link.remove();
 
         setTimeout(()=>URL.revokeObjectURL(url),1000);
+
         hideMenu();
 
     }catch(error){
@@ -1860,7 +1945,14 @@ document.getElementById("saveProject").onclick=()=>{
 // --------------------------------------------------
 
 function restoreProject(project){
-    board.querySelectorAll(".item").forEach(item=>item.remove());
+    // Detener reproductores antes de eliminar los elementos antiguos.
+    world.querySelectorAll("audio,video").forEach(media=>{
+        media.pause();
+        media.removeAttribute("src");
+        media.load();
+    });
+
+    world.querySelectorAll(".item").forEach(item=>item.remove());
 
     selectedItems.clear();
     updateSelection();
@@ -1869,6 +1961,12 @@ function restoreProject(project){
     activeItems=[];
     movePositions=[];
     resizingItem=null;
+
+    selecting=false;
+    selectionBox.style.display="none";
+
+    isDrawing=false;
+    currentStroke=null;
 
     strokes=Array.isArray(project.strokes)
         ?project.strokes.map(stroke=>({
@@ -1882,7 +1980,10 @@ function restoreProject(project){
     highestZ=3;
 
     for(const item of project.items||[]){
-        if(!item||!["image","audio","video","text","pinterest"].includes(item.type))continue;
+        if(!item||!["image","audio","video","text","pinterest"].includes(item.type)){
+            continue;
+        }
+
         createItem(item);
         highestZ=Math.max(highestZ,Number(item.z)||3);
     }
@@ -1898,6 +1999,7 @@ document.getElementById("loadProject").onclick=()=>{
 
 projectInput.onchange=async event=>{
     const file=event.target.files[0];
+
     if(!file)return;
 
     try{
@@ -1908,6 +2010,7 @@ projectInput.onchange=async event=>{
         }
 
         const before=captureState();
+
         restoreProject(project);
         commitHistory(before);
 
@@ -1915,7 +2018,10 @@ projectInput.onchange=async event=>{
 
     }catch(error){
         console.error(error);
-        alert("No se pudo cargar este proyecto. Comprueba que sea un .musicboard válido.");
+
+        alert(
+            "No se pudo cargar este proyecto. Comprueba que sea un .musicboard válido."
+        );
     }
 
     projectInput.value="";
@@ -1941,6 +2047,7 @@ document.addEventListener("keydown",event=>{
             event.preventDefault();
             copySelectedItems();
         }
+
         return;
     }
 
@@ -1949,13 +2056,16 @@ document.addEventListener("keydown",event=>{
             event.preventDefault();
             pasteCopiedItems();
         }
+
         return;
     }
 
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="z"&&!typing){
         event.preventDefault();
+
         if(event.shiftKey)redo();
         else undo();
+
         return;
     }
 
@@ -1965,7 +2075,8 @@ document.addEventListener("keydown",event=>{
         return;
     }
 
-    if((event.key==="Delete"||event.key==="Backspace")&&selectedItems.size>0&&!typing){
+    if((event.key==="Delete"||event.key==="Backspace")&&
+       selectedItems.size>0&&!typing){
         event.preventDefault();
         deleteSelectedItems();
         return;
@@ -1986,6 +2097,7 @@ document.addEventListener("keydown",event=>{
 
         finishResize();
         finishMove();
+        stopPanning();
 
         selectItem(null);
     }
@@ -1995,6 +2107,7 @@ document.addEventListener("keydown",event=>{
 // INICIALIZACION
 // --------------------------------------------------
 
+updateView();
 resizeCanvas();
 updateHint();
 
