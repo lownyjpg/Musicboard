@@ -683,9 +683,9 @@ function captureState(){
 
 // Guarda una copia exacta del estado que ya está guardado.
 function markProjectSaved(projectData){
-    savedProjectSnapshot=JSON.stringify(
-        projectData||getProjectData()
-    );
+    savedProjectSnapshot=typeof projectData==="string"
+        ?projectData
+        :JSON.stringify(projectData||getProjectData());
 }
 
 // Comprueba si el contenido actual difiere del último guardado.
@@ -1037,7 +1037,8 @@ function pasteCopiedItems(){
 // --------------------------------------------------
 // REPRODUCTOR DE AUDIO
 // --------------------------------------------------
-    function formatTime(seconds){
+
+function formatTime(seconds){
     if(!Number.isFinite(seconds))return "0:00";
 
     const minutes=Math.floor(seconds/60);
@@ -1568,7 +1569,7 @@ function createItem(data){
     return item;
 }
 
-// --------------------------------------------------
+    // --------------------------------------------------
 // ARCHIVOS MULTIMEDIA FALTANTES Y RELOCALIZACION
 // --------------------------------------------------
 
@@ -2322,21 +2323,39 @@ function getProjectData(){
 
 async function saveProjectToFile(){
     try{
-        // Se captura el estado exacto que se va a guardar.
+        // Capturamos exactamente el contenido que se va a guardar.
         const project=getProjectData();
+        const projectSnapshot=JSON.stringify(project);
 
-        // Electron guarda el JSON mediante el diálogo nativo.
-        if(window.musicBoardAPI&&
-           typeof window.musicBoardAPI.saveProject==="function"){
+        if(window.musicBoardAPI){
 
-            const result=await window.musicBoardAPI.saveProject(project);
+            let result=null;
+
+            // Si el proyecto ya tiene ruta, se guarda directamente
+            // sobre el mismo archivo sin abrir "Guardar como".
+            if(currentProjectPath&&
+               typeof window.musicBoardAPI.saveProjectToPath==="function"){
+
+                result=await window.musicBoardAPI.saveProjectToPath(
+                    currentProjectPath,
+                    project
+                );
+
+            }else if(typeof window.musicBoardAPI.saveProject==="function"){
+
+                // Si es un proyecto nuevo, se abre el diálogo nativo.
+                result=await window.musicBoardAPI.saveProject(project);
+
+            }else{
+                throw new Error("La función de guardado no está disponible.");
+            }
 
             if(result&&result.success){
                 currentProjectPath=result.path||currentProjectPath;
                 currentProjectName=result.name||currentProjectName;
 
-                // Solo se marca como guardado el contenido enviado.
-                markProjectSaved(project);
+                // Se marca como guardada la copia exacta enviada.
+                markProjectSaved(projectSnapshot);
 
                 hideMenu();
                 await refreshRecentProjects();
@@ -2353,7 +2372,7 @@ async function saveProjectToFile(){
 
         // Alternativa compatible con navegador.
         const blob=new Blob(
-            [JSON.stringify(project)],
+            [projectSnapshot],
             {type:"application/json"}
         );
 
@@ -2369,7 +2388,7 @@ async function saveProjectToFile(){
 
         setTimeout(()=>URL.revokeObjectURL(url),1000);
 
-        markProjectSaved(project);
+        markProjectSaved(projectSnapshot);
 
         hideMenu();
 
@@ -2573,59 +2592,74 @@ projectInput.onchange=async event=>{
 // CONFIRMACION AL CERRAR LA APLICACION
 // --------------------------------------------------
 
-window.onbeforeunload=function(){
+// La ventana principal de Electron intercepta el cierre
+// y solicita a esta parte de la aplicación que gestione la decisión.
+//
+// No usamos beforeunload porque el guardado es asíncrono
+// y necesitamos esperar a que termine antes de cerrar.
 
-    // Permite cerrar cuando el usuario ya confirmó la salida
-    // o después de completar un guardado.
-    if(allowClose)return;
+if(window.musicBoardAPI&&
+   typeof window.musicBoardAPI.onCloseRequested==="function"){
 
-    // Si no hay cambios pendientes, se cierra normalmente.
-    if(!hasUnsavedChanges())return;
+    window.musicBoardAPI.onCloseRequested(async()=>{
 
-    // Evita abrir varias confirmaciones al mismo tiempo.
-    if(closePromptBusy)return false;
+        // Evita procesar dos solicitudes de cierre simultáneas.
+        if(closePromptBusy)return;
 
-    const wantsSave=confirm(
-        "Tienes cambios sin guardar.\n\n"+
-        "¿Quieres guardar el proyecto antes de salir?\n\n"+
-        "Aceptar: Guardar y salir.\n"+
-        "Cancelar: Ver más opciones."
-    );
-
-    if(wantsSave){
-        // Cancelamos temporalmente el cierre para esperar el guardado.
         closePromptBusy=true;
 
-        saveProjectToFile().then(saved=>{
-            if(saved){
-                // El guardado terminó correctamente.
-                // Ahora permitimos cerrar la ventana.
-                allowClose=true;
-                window.close();
-            }else{
-                // Si se canceló el diálogo de guardado,
-                // la aplicación permanece abierta.
-                closePromptBusy=false;
+        try{
+
+            // Si no hay cambios pendientes, cerrar directamente.
+            if(!hasUnsavedChanges()){
+                await window.musicBoardAPI.allowClose();
+                return;
             }
-        });
 
-        return false;
-    }
+            // Primera opción: guardar y salir.
+            const wantsSave=confirm(
+                "Tienes cambios sin guardar.\n\n"+
+                "¿Quieres guardar el proyecto antes de salir?\n\n"+
+                "Aceptar: Guardar y salir.\n"+
+                "Cancelar: Ver más opciones."
+            );
 
-    const exitWithoutSaving=confirm(
-        "¿Quieres salir sin guardar los cambios?\n\n"+
-        "Aceptar: Salir sin guardar.\n"+
-        "Cancelar: Seguir trabajando."
-    );
+            if(wantsSave){
 
-    if(exitWithoutSaving){
-        allowClose=true;
-        return;
-    }
+                const saved=await saveProjectToFile();
 
-    // El usuario decidió seguir trabajando.
-    return false;
-};
+                if(saved){
+                    await window.musicBoardAPI.allowClose();
+                    return;
+                }
+
+                // Si se cancela Guardar como o falla el guardado,
+                // MusicBoard permanece abierta.
+                closePromptBusy=false;
+                return;
+            }
+
+            // Segunda opción: salir sin guardar o seguir trabajando.
+            const exitWithoutSaving=confirm(
+                "¿Quieres salir sin guardar los cambios?\n\n"+
+                "Aceptar: Salir sin guardar.\n"+
+                "Cancelar: Seguir trabajando."
+            );
+
+            if(exitWithoutSaving){
+                await window.musicBoardAPI.allowClose();
+                return;
+            }
+
+            // El usuario eligió seguir trabajando.
+            closePromptBusy=false;
+
+        }catch(error){
+            console.error("Error al gestionar el cierre:",error);
+            closePromptBusy=false;
+        }
+    });
+}
 
 // --------------------------------------------------
 // ATAJOS DE TECLADO
