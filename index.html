@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -50,6 +51,68 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .about-credit a{color:#75aaff;text-decoration:none}
 .about-credit a:hover{text-decoration:underline}
 .about-version{margin-top:20px;color:#697484;font-size:10px;letter-spacing:1.5px}
+
+/* CONFIRMACION PERSONALIZADA DE CIERRE */
+#closeConfirmOverlay{
+    display:none;position:fixed;inset:0;z-index:300;
+    align-items:center;justify-content:center;padding:20px;
+    background:rgba(0,0,0,.72);
+    backdrop-filter:blur(5px)
+}
+#closeConfirmOverlay.open{display:flex}
+#closeConfirmWindow{
+    width:100%;max-width:430px;padding:28px;
+    background:#202329;border:1px solid #3b4655;
+    border-radius:12px;box-shadow:0 20px 65px #000b;
+    text-align:center;animation:closeModalIn .18s ease-out
+}
+@keyframes closeModalIn{
+    from{opacity:0;transform:translateY(8px) scale(.98)}
+    to{opacity:1;transform:translateY(0) scale(1)}
+}
+.close-confirm-icon{
+    width:48px;height:48px;margin:0 auto 18px;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:50%;background:#3888fc1c;
+    border:1px solid #3888fc66;color:#75aaff;
+    font-size:23px;font-weight:bold
+}
+.close-confirm-title{
+    margin:0 0 10px;font-size:17px;
+    font-weight:bold;letter-spacing:.3px;color:#f2f5fa
+}
+.close-confirm-message{
+    margin:0 auto 24px;max-width:330px;
+    color:#9ba6b5;font-size:12px;line-height:1.7
+}
+.close-confirm-actions{
+    display:flex;flex-direction:column;gap:9px
+}
+.close-confirm-actions button{
+    width:100%;min-height:42px;padding:10px 14px;
+    font-size:12px;font-weight:bold;letter-spacing:.2px;
+    transition:background .15s,border-color .15s,transform .15s
+}
+.close-confirm-actions button:active{transform:scale(.99)}
+#closeSaveButton{
+    background:#3888fc;border-color:#3888fc;color:#fff
+}
+#closeSaveButton:hover{background:#2676eb;border-color:#579bff}
+#closeDiscardButton{
+    background:#303640;border-color:#414955;color:#e5eaf2
+}
+#closeDiscardButton:hover{
+    background:#49343a;border-color:#a65b68
+}
+#closeContinueButton{
+    background:transparent;border-color:transparent;color:#8994a4
+}
+#closeContinueButton:hover{
+    background:#2a3039;border-color:#414955;color:#fff
+}
+.close-confirm-note{
+    margin-top:17px;color:#687586;font-size:10px;line-height:1.5
+}
 
 /* BIENVENIDA */
 #welcomeOverlay{
@@ -286,6 +349,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 }
 @media(max-width:600px){
     .welcome-actions{grid-template-columns:1fr}
+    #closeConfirmWindow{padding:23px 19px}
 }
 </style>
 </head>
@@ -324,6 +388,41 @@ button:disabled{opacity:.45;cursor:not-allowed}
                target="_blank" rel="noopener noreferrer">@lowny.jpg</a>
         </div>
         <div class="about-version">BETA 1.0</div>
+    </div>
+</div>
+
+<!-- VENTANA PERSONALIZADA DE CIERRE -->
+<div id="closeConfirmOverlay" role="dialog" aria-modal="true"
+     aria-labelledby="closeConfirmTitle">
+    <div id="closeConfirmWindow">
+        <div class="close-confirm-icon">!</div>
+
+        <h2 class="close-confirm-title" id="closeConfirmTitle">
+            Cambios sin guardar
+        </h2>
+
+        <p class="close-confirm-message">
+            Tienes cambios pendientes en tu proyecto.
+            ¿Qué quieres hacer antes de salir de MusicBoard?
+        </p>
+
+        <div class="close-confirm-actions">
+            <button id="closeSaveButton">
+                Guardar y salir
+            </button>
+
+            <button id="closeDiscardButton">
+                Salir sin guardar
+            </button>
+
+            <button id="closeContinueButton">
+                Seguir trabajando
+            </button>
+        </div>
+
+        <div class="close-confirm-note">
+            Tus cambios solo se conservarán si guardas el proyecto.
+        </div>
     </div>
 </div>
 
@@ -421,6 +520,12 @@ const viewInfo=document.getElementById("viewInfo");
 const aboutOverlay=document.getElementById("aboutOverlay");
 const aboutButton=document.getElementById("aboutButton");
 const aboutClose=document.getElementById("aboutClose");
+
+// Controles de la ventana personalizada de cierre.
+const closeConfirmOverlay=document.getElementById("closeConfirmOverlay");
+const closeSaveButton=document.getElementById("closeSaveButton");
+const closeDiscardButton=document.getElementById("closeDiscardButton");
+const closeContinueButton=document.getElementById("closeContinueButton");
 
 const welcomeOverlay=document.getElementById("welcomeOverlay");
 const recentProjectsContainer=document.getElementById("recentProjects");
@@ -773,7 +878,6 @@ document.getElementById("newProject").addEventListener("click",()=>{
     nextX=40;
     nextY=40;
 
-    // Un proyecto nuevo y vacío se considera guardado inicialmente.
     markProjectSaved();
 
     updateSelection();
@@ -876,7 +980,6 @@ async function addFiles(files,dropX,dropY){
                 }
             }
 
-            // Compatibilidad cuando no se dispone de la API de Electron.
             if(!source){
                 source=await readFile(file);
             }
@@ -1331,7 +1434,6 @@ function createItem(data){
     item.style.top=(data.y??100)+"px";
     item.style.zIndex=data.z??++highestZ;
 
-    // Metadatos de medios externos.
     if(data.filePath){
         item.dataset.mediaPath=data.filePath;
         item.dataset.externalMedia="true";
@@ -1569,7 +1671,7 @@ function createItem(data){
     return item;
 }
 
-    // --------------------------------------------------
+// --------------------------------------------------
 // ARCHIVOS MULTIMEDIA FALTANTES Y RELOCALIZACION
 // --------------------------------------------------
 
@@ -2284,7 +2386,6 @@ function getItemData(item){
         data.content=item.querySelector(".text-content").textContent;
     }
 
-    // Se conserva la ruta original en vez de duplicar el archivo.
     if(item.dataset.mediaPath){
         data.filePath=item.dataset.mediaPath;
         data.externalMedia=true;
@@ -2323,7 +2424,6 @@ function getProjectData(){
 
 async function saveProjectToFile(){
     try{
-        // Capturamos exactamente el contenido que se va a guardar.
         const project=getProjectData();
         const projectSnapshot=JSON.stringify(project);
 
@@ -2331,8 +2431,6 @@ async function saveProjectToFile(){
 
             let result=null;
 
-            // Si el proyecto ya tiene ruta, se guarda directamente
-            // sobre el mismo archivo sin abrir "Guardar como".
             if(currentProjectPath&&
                typeof window.musicBoardAPI.saveProjectToPath==="function"){
 
@@ -2343,7 +2441,6 @@ async function saveProjectToFile(){
 
             }else if(typeof window.musicBoardAPI.saveProject==="function"){
 
-                // Si es un proyecto nuevo, se abre el diálogo nativo.
                 result=await window.musicBoardAPI.saveProject(project);
 
             }else{
@@ -2354,7 +2451,6 @@ async function saveProjectToFile(){
                 currentProjectPath=result.path||currentProjectPath;
                 currentProjectName=result.name||currentProjectName;
 
-                // Se marca como guardada la copia exacta enviada.
                 markProjectSaved(projectSnapshot);
 
                 hideMenu();
@@ -2370,7 +2466,6 @@ async function saveProjectToFile(){
             throw new Error("No se pudo guardar el proyecto.");
         }
 
-        // Alternativa compatible con navegador.
         const blob=new Blob(
             [projectSnapshot],
             {type:"application/json"}
@@ -2431,7 +2526,6 @@ async function openProjectFromDialog(){
         undoStack=[];
         redoStack=[];
 
-        // El proyecto recién abierto se considera guardado.
         markProjectSaved();
 
         hideWelcome();
@@ -2470,7 +2564,6 @@ async function openRecentProject(filePath){
         undoStack=[];
         redoStack=[];
 
-        // El proyecto recién abierto se considera guardado.
         markProjectSaved();
 
         hideWelcome();
@@ -2499,7 +2592,6 @@ document.getElementById("loadProject").onclick=()=>{
 // --------------------------------------------------
 
 function restoreProject(project){
-    // Detener reproductores antes de eliminar los elementos antiguos.
     world.querySelectorAll("audio,video").forEach(media=>{
         media.pause();
         media.removeAttribute("src");
@@ -2538,8 +2630,6 @@ function restoreProject(project){
             continue;
         }
 
-        // Los proyectos antiguos conservan su src Base64.
-        // Los proyectos nuevos recuperan también filePath.
         createItem(item);
         highestZ=Math.max(highestZ,Number(item.z)||3);
     }
@@ -2568,7 +2658,6 @@ projectInput.onchange=async event=>{
         currentProjectPath=null;
         currentProjectName=file.name||null;
 
-        // El archivo que acabamos de cargar se considera guardado.
         markProjectSaved();
 
         hideWelcome();
@@ -2589,77 +2678,108 @@ projectInput.onchange=async event=>{
 };
 
 // --------------------------------------------------
-// CONFIRMACION AL CERRAR LA APLICACION
+// VENTANA PERSONALIZADA DE CIERRE
 // --------------------------------------------------
+
+function openCloseConfirm(){
+    closeConfirmOverlay.classList.add("open");
+    closeSaveButton.focus();
+}
+
+function closeCloseConfirm(){
+    closeConfirmOverlay.classList.remove("open");
+}
+
+function setCloseButtonsDisabled(disabled){
+    closeSaveButton.disabled=disabled;
+    closeDiscardButton.disabled=disabled;
+    closeContinueButton.disabled=disabled;
+}
+
+closeContinueButton.addEventListener("click",()=>{
+    closeCloseConfirm();
+    closePromptBusy=false;
+});
+
+closeDiscardButton.addEventListener("click",async()=>{
+    if(closePromptBusy!==true)return;
+
+    try{
+        setCloseButtonsDisabled(true);
+
+        await window.musicBoardAPI.allowClose();
+
+    }catch(error){
+        console.error("No se pudo cerrar MusicBoard:",error);
+        setCloseButtonsDisabled(false);
+        closePromptBusy=false;
+        closeCloseConfirm();
+    }
+});
+
+closeSaveButton.addEventListener("click",async()=>{
+    if(closePromptBusy!==true)return;
+
+    try{
+        setCloseButtonsDisabled(true);
+
+        const saved=await saveProjectToFile();
+
+        if(saved){
+            await window.musicBoardAPI.allowClose();
+            return;
+        }
+
+        // Si el usuario cancela Guardar como, permanece en la aplicación.
+        setCloseButtonsDisabled(false);
+        closePromptBusy=false;
+        closeCloseConfirm();
+
+    }catch(error){
+        console.error("Error al guardar antes de cerrar:",error);
+        setCloseButtonsDisabled(false);
+        closePromptBusy=false;
+        closeCloseConfirm();
+    }
+});
 
 // La ventana principal de Electron intercepta el cierre
 // y solicita a esta parte de la aplicación que gestione la decisión.
-//
-// No usamos beforeunload porque el guardado es asíncrono
-// y necesitamos esperar a que termine antes de cerrar.
 
 if(window.musicBoardAPI&&
    typeof window.musicBoardAPI.onCloseRequested==="function"){
 
     window.musicBoardAPI.onCloseRequested(async()=>{
 
-        // Evita procesar dos solicitudes de cierre simultáneas.
         if(closePromptBusy)return;
 
         closePromptBusy=true;
 
         try{
 
-            // Si no hay cambios pendientes, cerrar directamente.
             if(!hasUnsavedChanges()){
                 await window.musicBoardAPI.allowClose();
                 return;
             }
 
-            // Primera opción: guardar y salir.
-            const wantsSave=confirm(
-                "Tienes cambios sin guardar.\n\n"+
-                "¿Quieres guardar el proyecto antes de salir?\n\n"+
-                "Aceptar: Guardar y salir.\n"+
-                "Cancelar: Ver más opciones."
-            );
-
-            if(wantsSave){
-
-                const saved=await saveProjectToFile();
-
-                if(saved){
-                    await window.musicBoardAPI.allowClose();
-                    return;
-                }
-
-                // Si se cancela Guardar como o falla el guardado,
-                // MusicBoard permanece abierta.
-                closePromptBusy=false;
-                return;
-            }
-
-            // Segunda opción: salir sin guardar o seguir trabajando.
-            const exitWithoutSaving=confirm(
-                "¿Quieres salir sin guardar los cambios?\n\n"+
-                "Aceptar: Salir sin guardar.\n"+
-                "Cancelar: Seguir trabajando."
-            );
-
-            if(exitWithoutSaving){
-                await window.musicBoardAPI.allowClose();
-                return;
-            }
-
-            // El usuario eligió seguir trabajando.
-            closePromptBusy=false;
+            openCloseConfirm();
 
         }catch(error){
             console.error("Error al gestionar el cierre:",error);
             closePromptBusy=false;
+            closeCloseConfirm();
         }
     });
 }
+
+// Cerrar el modal con Escape equivale a seguir trabajando.
+document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&closeConfirmOverlay.classList.contains("open")){
+        event.preventDefault();
+        closeCloseConfirm();
+        closePromptBusy=false;
+    }
+});
 
 // --------------------------------------------------
 // ATAJOS DE TECLADO
@@ -2757,12 +2877,11 @@ updateView();
 resizeCanvas();
 updateHint();
 
-// La pantalla de bienvenida aparece al iniciar.
 showWelcome();
-
-// El estado inicial vacío se considera guardado.
 markProjectSaved();
 
 </script>
 </body>
 </html>
+
+    
