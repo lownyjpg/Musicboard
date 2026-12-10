@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -429,6 +428,11 @@ const recentProjectsContainer=document.getElementById("recentProjects");
 let currentProjectPath=null;
 let currentProjectName=null;
 
+// Control de guardado y cierre.
+let savedProjectSnapshot=null;
+let allowClose=false;
+let closePromptBusy=false;
+
 let nextX=40,nextY=40;
 let selectedItems=new Set();
 let selectedItem=null;
@@ -677,6 +681,20 @@ function captureState(){
     return JSON.stringify(getProjectData());
 }
 
+// Guarda una copia exacta del estado que ya está guardado.
+function markProjectSaved(projectData){
+    savedProjectSnapshot=JSON.stringify(
+        projectData||getProjectData()
+    );
+}
+
+// Comprueba si el contenido actual difiere del último guardado.
+function hasUnsavedChanges(){
+    if(savedProjectSnapshot===null)return false;
+
+    return captureState()!==savedProjectSnapshot;
+}
+
 function commitHistory(before){
     if(!before)return;
 
@@ -754,6 +772,9 @@ document.getElementById("newProject").addEventListener("click",()=>{
     highestZ=3;
     nextX=40;
     nextY=40;
+
+    // Un proyecto nuevo y vacío se considera guardado inicialmente.
+    markProjectSaved();
 
     updateSelection();
     hideMenu();
@@ -1016,8 +1037,7 @@ function pasteCopiedItems(){
 // --------------------------------------------------
 // REPRODUCTOR DE AUDIO
 // --------------------------------------------------
-
-function formatTime(seconds){
+    function formatTime(seconds){
     if(!Number.isFinite(seconds))return "0:00";
 
     const minutes=Math.floor(seconds/60);
@@ -2302,6 +2322,7 @@ function getProjectData(){
 
 async function saveProjectToFile(){
     try{
+        // Se captura el estado exacto que se va a guardar.
         const project=getProjectData();
 
         // Electron guarda el JSON mediante el diálogo nativo.
@@ -2314,13 +2335,17 @@ async function saveProjectToFile(){
                 currentProjectPath=result.path||currentProjectPath;
                 currentProjectName=result.name||currentProjectName;
 
+                // Solo se marca como guardado el contenido enviado.
+                markProjectSaved(project);
+
                 hideMenu();
                 await refreshRecentProjects();
-                return;
+
+                return true;
             }
 
             if(result&&result.canceled){
-                return;
+                return false;
             }
 
             throw new Error("No se pudo guardar el proyecto.");
@@ -2344,11 +2369,16 @@ async function saveProjectToFile(){
 
         setTimeout(()=>URL.revokeObjectURL(url),1000);
 
+        markProjectSaved(project);
+
         hideMenu();
+
+        return true;
 
     }catch(error){
         console.error(error);
         alert("No se pudo guardar el proyecto.");
+        return false;
     }
 }
 
@@ -2381,6 +2411,9 @@ async function openProjectFromDialog(){
 
         undoStack=[];
         redoStack=[];
+
+        // El proyecto recién abierto se considera guardado.
+        markProjectSaved();
 
         hideWelcome();
 
@@ -2417,6 +2450,9 @@ async function openRecentProject(filePath){
 
         undoStack=[];
         redoStack=[];
+
+        // El proyecto recién abierto se considera guardado.
+        markProjectSaved();
 
         hideWelcome();
 
@@ -2513,6 +2549,9 @@ projectInput.onchange=async event=>{
         currentProjectPath=null;
         currentProjectName=file.name||null;
 
+        // El archivo que acabamos de cargar se considera guardado.
+        markProjectSaved();
+
         hideWelcome();
 
         await checkMissingMedia();
@@ -2528,6 +2567,64 @@ projectInput.onchange=async event=>{
     }
 
     projectInput.value="";
+};
+
+// --------------------------------------------------
+// CONFIRMACION AL CERRAR LA APLICACION
+// --------------------------------------------------
+
+window.onbeforeunload=function(){
+
+    // Permite cerrar cuando el usuario ya confirmó la salida
+    // o después de completar un guardado.
+    if(allowClose)return;
+
+    // Si no hay cambios pendientes, se cierra normalmente.
+    if(!hasUnsavedChanges())return;
+
+    // Evita abrir varias confirmaciones al mismo tiempo.
+    if(closePromptBusy)return false;
+
+    const wantsSave=confirm(
+        "Tienes cambios sin guardar.\n\n"+
+        "¿Quieres guardar el proyecto antes de salir?\n\n"+
+        "Aceptar: Guardar y salir.\n"+
+        "Cancelar: Ver más opciones."
+    );
+
+    if(wantsSave){
+        // Cancelamos temporalmente el cierre para esperar el guardado.
+        closePromptBusy=true;
+
+        saveProjectToFile().then(saved=>{
+            if(saved){
+                // El guardado terminó correctamente.
+                // Ahora permitimos cerrar la ventana.
+                allowClose=true;
+                window.close();
+            }else{
+                // Si se canceló el diálogo de guardado,
+                // la aplicación permanece abierta.
+                closePromptBusy=false;
+            }
+        });
+
+        return false;
+    }
+
+    const exitWithoutSaving=confirm(
+        "¿Quieres salir sin guardar los cambios?\n\n"+
+        "Aceptar: Salir sin guardar.\n"+
+        "Cancelar: Seguir trabajando."
+    );
+
+    if(exitWithoutSaving){
+        allowClose=true;
+        return;
+    }
+
+    // El usuario decidió seguir trabajando.
+    return false;
 };
 
 // --------------------------------------------------
@@ -2628,6 +2725,9 @@ updateHint();
 
 // La pantalla de bienvenida aparece al iniciar.
 showWelcome();
+
+// El estado inicial vacío se considera guardado.
+markProjectSaved();
 
 </script>
 </body>
