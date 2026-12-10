@@ -25,6 +25,7 @@ button{
     border-radius:5px;padding:8px 13px;cursor:pointer
 }
 button:hover{background:#414955}
+button:disabled{opacity:.45;cursor:not-allowed}
 #aboutButton{margin-left:4px}
 #newProject{border-color:#3888fc}
 
@@ -50,6 +51,69 @@ button:hover{background:#414955}
 .about-credit a{color:#75aaff;text-decoration:none}
 .about-credit a:hover{text-decoration:underline}
 .about-version{margin-top:20px;color:#697484;font-size:10px;letter-spacing:1.5px}
+
+/* BIENVENIDA */
+#welcomeOverlay{
+    position:fixed;inset:0;z-index:150;display:flex;
+    align-items:center;justify-content:center;padding:24px;
+    background:#17191d;overflow-y:auto
+}
+#welcomeOverlay.hidden{display:none}
+.welcome-window{width:100%;max-width:760px}
+.welcome-brand{text-align:center;margin-bottom:38px}
+.welcome-brand img{
+    width:62px;height:62px;object-fit:contain;margin-bottom:12px
+}
+.welcome-brand h1{
+    font-size:22px;letter-spacing:4px;margin:0 0 9px
+}
+.welcome-brand p{color:#8994a4;font-size:13px;margin:0}
+.welcome-actions{
+    display:grid;grid-template-columns:1fr 1fr;
+    gap:14px;margin-bottom:30px
+}
+.welcome-action{
+    min-height:105px;padding:20px;text-align:left;
+    background:#202329;border:1px solid #343b46;border-radius:9px
+}
+.welcome-action:hover{
+    border-color:#3888fc;background:#252c36
+}
+.welcome-action strong{
+    display:block;font-size:15px;margin-bottom:9px
+}
+.welcome-action span{
+    display:block;color:#8994a4;font-size:12px;line-height:1.5
+}
+.recent-heading{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:12px;color:#aeb8c6;font-size:12px;letter-spacing:1px
+}
+#recentProjects{display:flex;flex-direction:column;gap:8px}
+.recent-project{
+    display:flex;align-items:center;gap:12px;width:100%;
+    padding:13px 15px;text-align:left;background:#202329;
+    border:1px solid #343b46;border-radius:7px
+}
+.recent-project:hover{border-color:#3888fc}
+.recent-project .recent-icon{font-size:20px}
+.recent-project .recent-info{min-width:0;flex:1}
+.recent-project strong{
+    display:block;font-size:13px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap
+}
+.recent-project small{
+    display:block;margin-top:5px;color:#8994a4;font-size:11px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.recent-project .recent-missing{color:#ff9b80}
+.recent-empty{
+    padding:20px;text-align:center;color:#737b87;font-size:12px;
+    background:#202329;border:1px dashed #414955;border-radius:7px
+}
+.recent-remove{
+    flex-shrink:0;padding:5px 9px;font-size:11px
+}
 
 /* TABLERO */
 #board{
@@ -89,6 +153,7 @@ button:hover{background:#414955}
 }
 .item:active{cursor:grabbing}
 .item.selected{outline:2px solid #3888fc;outline-offset:3px}
+.item.media-missing{outline:2px solid #e58c61;outline-offset:3px}
 
 .image-item,.video-item,.pinterest-item{
     width:300px;background:#252930;border:1px solid #373e48;
@@ -113,6 +178,11 @@ button:hover{background:#414955}
 .pinterest-item .pin-fallback{
     display:block;color:#9dbfff;font-size:12px;margin:8px;text-align:center
 }
+.missing-label{
+    display:none;color:#ffad87;font-size:11px;
+    padding:6px 3px 0;line-height:1.4
+}
+.item.media-missing .missing-label{display:block}
 
 /* REDIMENSIONAR */
 .resize-handle{
@@ -215,6 +285,9 @@ button:hover{background:#414955}
     .toolbar{gap:4px}
     header button{padding:7px 8px;font-size:11px}
 }
+@media(max-width:600px){
+    .welcome-actions{grid-template-columns:1fr}
+}
 </style>
 </head>
 
@@ -252,6 +325,37 @@ button:hover{background:#414955}
                target="_blank" rel="noopener noreferrer">@lowny.jpg</a>
         </div>
         <div class="about-version">BETA 1.0</div>
+    </div>
+</div>
+
+<!-- PANTALLA DE BIENVENIDA -->
+<div id="welcomeOverlay">
+    <div class="welcome-window">
+        <div class="welcome-brand">
+            <img src="B.png" alt="MusicBoard">
+            <h1>MUSICBOARD</h1>
+            <p>Your creative workspace for music producers.</p>
+        </div>
+
+        <div class="welcome-actions">
+            <button class="welcome-action" id="welcomeNew">
+                <strong>＋ Nuevo proyecto</strong>
+                <span>Comienza un espacio de trabajo desde cero.</span>
+            </button>
+
+            <button class="welcome-action" id="welcomeOpen">
+                <strong>↗ Abrir proyecto</strong>
+                <span>Abre un proyecto .musicboard existente.</span>
+            </button>
+        </div>
+
+        <div class="recent-heading">
+            <span>PROYECTOS RECIENTES</span>
+        </div>
+
+        <div id="recentProjects">
+            <div class="recent-empty">Cargando proyectos recientes...</div>
+        </div>
     </div>
 </div>
 
@@ -319,6 +423,12 @@ const aboutOverlay=document.getElementById("aboutOverlay");
 const aboutButton=document.getElementById("aboutButton");
 const aboutClose=document.getElementById("aboutClose");
 
+const welcomeOverlay=document.getElementById("welcomeOverlay");
+const recentProjectsContainer=document.getElementById("recentProjects");
+
+let currentProjectPath=null;
+let currentProjectName=null;
+
 let nextX=40,nextY=40;
 let selectedItems=new Set();
 let selectedItem=null;
@@ -339,7 +449,6 @@ let drawingMode=false,isDrawing=false,currentStroke=null;
 let strokes=[],highestZ=3;
 let undoStack=[],redoStack=[];
 
-// Historial limitado para reducir el consumo de memoria.
 const MAX_HISTORY=8;
 
 let audioContext=null;
@@ -355,6 +464,96 @@ let panning=false;
 let panPointerId=null;
 let panStartX=0,panStartY=0;
 let panOriginX=0,panOriginY=0;
+
+// --------------------------------------------------
+// BIENVENIDA Y PROYECTOS RECIENTES
+// --------------------------------------------------
+
+function showWelcome(){
+    welcomeOverlay.classList.remove("hidden");
+    refreshRecentProjects();
+}
+
+function hideWelcome(){
+    welcomeOverlay.classList.add("hidden");
+}
+
+async function refreshRecentProjects(){
+    recentProjectsContainer.innerHTML=
+        '<div class="recent-empty">Cargando proyectos recientes...</div>';
+
+    if(!window.musicBoardAPI||
+       typeof window.musicBoardAPI.getRecentProjects!=="function"){
+        recentProjectsContainer.innerHTML=
+            '<div class="recent-empty">Los proyectos recientes estarán disponibles después de completar la integración con Electron.</div>';
+        return;
+    }
+
+    try{
+        const projects=await window.musicBoardAPI.getRecentProjects();
+
+        recentProjectsContainer.innerHTML="";
+
+        if(!Array.isArray(projects)||!projects.length){
+            recentProjectsContainer.innerHTML=
+                '<div class="recent-empty">Todavía no tienes proyectos recientes.</div>';
+            return;
+        }
+
+        projects.forEach(project=>{
+            const row=document.createElement("div");
+            row.className="recent-project";
+
+            const icon=document.createElement("span");
+            icon.className="recent-icon";
+            icon.textContent="▤";
+
+            const info=document.createElement("div");
+            info.className="recent-info";
+
+            const name=document.createElement("strong");
+            name.textContent=project.name||"Proyecto sin nombre";
+
+            const path=document.createElement("small");
+            path.textContent=project.path||"";
+
+            if(project.exists===false){
+                path.classList.add("recent-missing");
+                path.textContent="Archivo no encontrado · "+(project.path||"");
+            }
+
+            info.append(name,path);
+
+            const openButton=document.createElement("button");
+            openButton.textContent="Abrir";
+            openButton.disabled=project.exists===false;
+            openButton.addEventListener("click",()=>{
+                openRecentProject(project.path);
+            });
+
+            const removeButton=document.createElement("button");
+            removeButton.className="recent-remove";
+            removeButton.textContent="×";
+            removeButton.title="Quitar de recientes";
+            removeButton.addEventListener("click",async()=>{
+                try{
+                    await window.musicBoardAPI.removeRecentProject(project.path);
+                    refreshRecentProjects();
+                }catch(error){
+                    console.error(error);
+                }
+            });
+
+            row.append(icon,info,openButton,removeButton);
+            recentProjectsContainer.appendChild(row);
+        });
+
+    }catch(error){
+        console.error("No se pudieron cargar los proyectos recientes:",error);
+        recentProjectsContainer.innerHTML=
+            '<div class="recent-empty">No se pudieron cargar los proyectos recientes.</div>';
+    }
+}
 
 // --------------------------------------------------
 // ABOUT
@@ -383,7 +582,6 @@ function updateView(){
     world.style.transform=
         `translate(${panX}px,${panY}px) scale(${zoom})`;
 
-    // Mantiene la cuadrícula alineada con el espacio de trabajo.
     board.style.backgroundSize=`${24*zoom}px ${24*zoom}px`;
     board.style.backgroundPosition=`${panX}px ${panY}px`;
 
@@ -426,7 +624,6 @@ board.addEventListener("wheel",event=>{
     zoomAt(event.clientX,event.clientY,zoom*factor);
 },{passive:false});
 
-// Movimiento con botón central.
 board.addEventListener("pointerdown",event=>{
     if(event.button!==1)return;
 
@@ -468,7 +665,6 @@ board.addEventListener("pointerup",stopPanning);
 board.addEventListener("pointercancel",stopPanning);
 board.addEventListener("lostpointercapture",stopPanning);
 
-// Evita el menú del navegador al presionar el botón central.
 board.addEventListener("auxclick",event=>{
     if(event.button===1)event.preventDefault();
 });
@@ -542,11 +738,14 @@ document.getElementById("newProject").addEventListener("click",()=>{
     }
 
     restoreProject({
-        version:5,
+        version:6,
         app:"MusicBoard",
         items:[],
         strokes:[]
     });
+
+    currentProjectPath=null;
+    currentProjectName=null;
 
     undoStack=[];
     redoStack=[];
@@ -558,7 +757,12 @@ document.getElementById("newProject").addEventListener("click",()=>{
 
     updateSelection();
     hideMenu();
+    hideWelcome();
     updateHint();
+});
+
+document.getElementById("welcomeNew").addEventListener("click",()=>{
+    document.getElementById("newProject").click();
 });
 
 // --------------------------------------------------
@@ -600,6 +804,14 @@ function nextFrame(){
     return new Promise(resolve=>requestAnimationFrame(resolve));
 }
 
+/*
+ * Los medios importados desde el equipo se guardan por ruta original
+ * cuando la API de Electron está disponible.
+ *
+ * En el navegador o en proyectos antiguos se conserva el sistema
+ * Base64 original como alternativa compatible.
+ */
+
 async function addFiles(files,dropX,dropY){
     const validFiles=Array.from(files).filter(file=>{
         const type=file.type||"";
@@ -620,13 +832,40 @@ async function addFiles(files,dropX,dropY){
         const type=file.type||"";
 
         try{
-            const dataURL=await readFile(file);
+            const mediaType=type.startsWith("image/")?"image":
+                type.startsWith("video/")?"video":"audio";
+
+            let source=null;
+            let filePath=null;
+            let externalMedia=false;
+
+            if(window.musicBoardAPI&&
+               typeof window.musicBoardAPI.getFilePath==="function"&&
+               typeof window.musicBoardAPI.getFileUrl==="function"){
+
+                try{
+                    filePath=window.musicBoardAPI.getFilePath(file);
+
+                    if(filePath){
+                        source=await window.musicBoardAPI.getFileUrl(filePath);
+                        externalMedia=true;
+                    }
+                }catch(error){
+                    console.warn("No se pudo obtener la ruta original:",error);
+                }
+            }
+
+            // Compatibilidad cuando no se dispone de la API de Electron.
+            if(!source){
+                source=await readFile(file);
+            }
 
             createItem({
-                type:type.startsWith("image/")?"image":
-                     type.startsWith("video/")?"video":"audio",
+                type:mediaType,
                 name:file.name,
-                src:dataURL,
+                src:source,
+                filePath,
+                externalMedia,
                 x:dropX!==undefined?dropX+offset:nextX+offset,
                 y:dropY!==undefined?dropY+offset:nextY+offset
             });
@@ -634,7 +873,6 @@ async function addFiles(files,dropX,dropY){
             offset+=25;
             imported++;
 
-            // Permite que Chromium actualice la interfaz durante importaciones grandes.
             if(imported%2===0){
                 await nextFrame();
             }
@@ -754,7 +992,6 @@ function pasteCopiedItems(){
     if(!copiedItems.length)return;
 
     const before=captureState();
-
     const newItems=[];
 
     copiedItems.forEach(data=>{
@@ -777,7 +1014,7 @@ function pasteCopiedItems(){
 }
 
 // --------------------------------------------------
-// REPRODUCTOR DE AUDIO OPTIMIZADO
+// REPRODUCTOR DE AUDIO
 // --------------------------------------------------
 
 function formatTime(seconds){
@@ -840,8 +1077,6 @@ function setupAudioPlayer(item,audio,visualizer){
             }
 
             analyser=audioContext.createAnalyser();
-
-            // Menor FFT: reduce el trabajo de procesamiento por fotograma.
             analyser.fftSize=2048;
             analyser.smoothingTimeConstant=.82;
             analyser.minDecibels=-90;
@@ -852,7 +1087,6 @@ function setupAudioPlayer(item,audio,visualizer){
             source.connect(analyser);
             analyser.connect(audioContext.destination);
 
-            // Se reutiliza el mismo array para evitar asignaciones constantes.
             frequencyData=new Uint8Array(analyser.frequencyBinCount);
 
         }catch(error){
@@ -866,7 +1100,6 @@ function setupAudioPlayer(item,audio,visualizer){
 
         animationId=requestAnimationFrame(animate);
 
-        // Limita el espectro a aproximadamente 30 FPS.
         if(timestamp-lastFrame<33)return;
         lastFrame=timestamp;
 
@@ -1077,6 +1310,12 @@ function createItem(data){
     item.style.top=(data.y??100)+"px";
     item.style.zIndex=data.z??++highestZ;
 
+    // Metadatos de medios externos.
+    if(data.filePath){
+        item.dataset.mediaPath=data.filePath;
+        item.dataset.externalMedia="true";
+    }
+
     if(data.z){
         highestZ=Math.max(highestZ,Number(data.z));
     }
@@ -1099,6 +1338,10 @@ function createItem(data){
         img.referrerPolicy="no-referrer";
         img.decoding="async";
         img.draggable=false;
+
+        img.addEventListener("error",()=>{
+            if(data.filePath)markMediaMissing(item);
+        });
 
         item.appendChild(img);
     }
@@ -1154,6 +1397,10 @@ function createItem(data){
         audio.src=data.src;
         audio.preload="metadata";
 
+        audio.addEventListener("error",()=>{
+            if(data.filePath)markMediaMissing(item);
+        });
+
         controls.append(play,current,seek,duration,volume);
         item.append(title,visualizer,controls,audio);
 
@@ -1170,6 +1417,10 @@ function createItem(data){
         video.loop=true;
         video.preload="metadata";
         video.playsInline=true;
+
+        video.addEventListener("error",()=>{
+            if(data.filePath)markMediaMissing(item);
+        });
 
         item.appendChild(video);
     }
@@ -1234,6 +1485,11 @@ function createItem(data){
         item.style.width=(data.width||260)+"px";
     }
 
+    const missingLabel=document.createElement("div");
+    missingLabel.className="missing-label";
+    missingLabel.textContent="No se encuentra el archivo multimedia. Puedes volver a localizarlo desde el proyecto.";
+    item.appendChild(missingLabel);
+
     const deleteButton=document.createElement("button");
     deleteButton.className="delete-item";
     deleteButton.type="button";
@@ -1251,7 +1507,6 @@ function createItem(data){
 
     item.appendChild(deleteButton);
 
-    // Redimensionamiento para imágenes, videos y reproductores.
     if(["image","video","audio"].includes(data.type)){
         const resizeHandle=document.createElement("div");
 
@@ -1291,6 +1546,132 @@ function createItem(data){
     updateHint();
 
     return item;
+}
+
+// --------------------------------------------------
+// ARCHIVOS MULTIMEDIA FALTANTES Y RELOCALIZACION
+// --------------------------------------------------
+
+function markMediaMissing(item){
+    item.classList.add("media-missing");
+}
+
+function clearMediaMissing(item){
+    item.classList.remove("media-missing");
+}
+
+function getItemMediaElement(item){
+    if(item.classList.contains("image-item")){
+        return item.querySelector("img");
+    }
+
+    if(item.classList.contains("audio-item")){
+        return item.querySelector("audio");
+    }
+
+    if(item.classList.contains("video-item")){
+        return item.querySelector("video");
+    }
+
+    return null;
+}
+
+function getItemMediaType(item){
+    if(item.classList.contains("image-item"))return "image";
+    if(item.classList.contains("audio-item"))return "audio";
+    if(item.classList.contains("video-item"))return "video";
+    return null;
+}
+
+async function relinkMediaItem(item){
+    if(!window.musicBoardAPI||
+       typeof window.musicBoardAPI.locateMedia!=="function"){
+        alert("La función para localizar archivos estará disponible después de completar la integración con Electron.");
+        return false;
+    }
+
+    const type=getItemMediaType(item);
+    if(!type)return false;
+
+    try{
+        const result=await window.musicBoardAPI.locateMedia(type);
+
+        if(!result||!result.path||!result.url)return false;
+
+        const media=getItemMediaElement(item);
+        if(!media)return false;
+
+        media.src=result.url;
+
+        if(media.tagName==="AUDIO"||media.tagName==="VIDEO"){
+            media.load();
+        }
+
+        item.dataset.mediaPath=result.path;
+        item.dataset.externalMedia="true";
+
+        if(type==="image"){
+            const img=item.querySelector("img");
+            if(result.name)img.alt=result.name;
+        }
+
+        if(type==="audio"&&result.name){
+            item.querySelector(".audio-title").textContent=result.name;
+        }
+
+        clearMediaMissing(item);
+        return true;
+
+    }catch(error){
+        console.error("Error al localizar el archivo:",error);
+        alert("No se pudo localizar el archivo multimedia.");
+        return false;
+    }
+}
+
+async function checkMissingMedia(){
+    if(!window.musicBoardAPI||
+       typeof window.musicBoardAPI.checkMedia!=="function"){
+        return;
+    }
+
+    const mediaItems=Array.from(world.querySelectorAll(".item"))
+        .filter(item=>item.dataset.mediaPath);
+
+    if(!mediaItems.length)return;
+
+    const paths=mediaItems.map(item=>item.dataset.mediaPath);
+
+    try{
+        const result=await window.musicBoardAPI.checkMedia(paths);
+
+        let missingPaths=[];
+
+        if(Array.isArray(result)){
+            missingPaths=result;
+        }else if(result&&Array.isArray(result.missing)){
+            missingPaths=result.missing;
+        }
+
+        for(const item of mediaItems){
+            if(!missingPaths.includes(item.dataset.mediaPath))continue;
+
+            markMediaMissing(item);
+
+            const shouldRelink=confirm(
+                "No se encuentra este archivo multimedia:\n\n"+
+                item.dataset.mediaPath+
+                "\n\n¿Quieres localizarlo nuevamente?"
+            );
+
+            if(shouldRelink){
+                await relinkMediaItem(item);
+            }
+        }
+
+    }catch(error){
+        console.error("No se pudieron comprobar los archivos:",error);
+    }
 }
 
 // --------------------------------------------------
@@ -1681,8 +2062,6 @@ document.getElementById("addText").onclick=()=>{
 
 function resizeCanvas(){
     const rect=board.getBoundingClientRect();
-
-    // Limitar la resolución interna evita consumir memoria excesiva.
     const dpr=Math.min(window.devicePixelRatio||1,1.5);
 
     const width=Math.max(1,Math.round(rect.width*dpr));
@@ -1884,11 +2263,17 @@ function getItemData(item){
         data.content=item.querySelector(".text-content").textContent;
     }
 
+    // Se conserva la ruta original en vez de duplicar el archivo.
+    if(item.dataset.mediaPath){
+        data.filePath=item.dataset.mediaPath;
+        data.externalMedia=true;
+    }
+
     return data;
 }
 
 // --------------------------------------------------
-// GUARDAR PROYECTO
+// DATOS DEL PROYECTO
 // --------------------------------------------------
 
 function getProjectData(){
@@ -1899,7 +2284,7 @@ function getProjectData(){
     });
 
     return{
-        version:5,
+        version:6,
         app:"MusicBoard",
         items,
         strokes:strokes.map(stroke=>({
@@ -1911,10 +2296,37 @@ function getProjectData(){
     };
 }
 
-document.getElementById("saveProject").onclick=()=>{
+// --------------------------------------------------
+// GUARDAR PROYECTO
+// --------------------------------------------------
+
+async function saveProjectToFile(){
     try{
         const project=getProjectData();
 
+        // Electron guarda el JSON mediante el diálogo nativo.
+        if(window.musicBoardAPI&&
+           typeof window.musicBoardAPI.saveProject==="function"){
+
+            const result=await window.musicBoardAPI.saveProject(project);
+
+            if(result&&result.success){
+                currentProjectPath=result.path||currentProjectPath;
+                currentProjectName=result.name||currentProjectName;
+
+                hideMenu();
+                await refreshRecentProjects();
+                return;
+            }
+
+            if(result&&result.canceled){
+                return;
+            }
+
+            throw new Error("No se pudo guardar el proyecto.");
+        }
+
+        // Alternativa compatible con navegador.
         const blob=new Blob(
             [JSON.stringify(project)],
             {type:"application/json"}
@@ -1938,10 +2350,97 @@ document.getElementById("saveProject").onclick=()=>{
         console.error(error);
         alert("No se pudo guardar el proyecto.");
     }
+}
+
+document.getElementById("saveProject").onclick=saveProjectToFile;
+
+// --------------------------------------------------
+// ABRIR PROYECTOS
+// --------------------------------------------------
+
+async function openProjectFromDialog(){
+    if(!window.musicBoardAPI||
+       typeof window.musicBoardAPI.openProject!=="function"){
+        projectInput.click();
+        return;
+    }
+
+    try{
+        const result=await window.musicBoardAPI.openProject();
+
+        if(!result||!result.project)return;
+
+        if(!Array.isArray(result.project.items)){
+            throw new Error("Proyecto no válido");
+        }
+
+        restoreProject(result.project);
+
+        currentProjectPath=result.path||null;
+        currentProjectName=result.name||null;
+
+        undoStack=[];
+        redoStack=[];
+
+        hideWelcome();
+
+        await checkMissingMedia();
+        await refreshRecentProjects();
+
+    }catch(error){
+        console.error("No se pudo abrir el proyecto:",error);
+        alert("No se pudo abrir este proyecto. Comprueba que sea un .musicboard válido.");
+    }
+}
+
+async function openRecentProject(filePath){
+    if(!filePath||!window.musicBoardAPI||
+       typeof window.musicBoardAPI.readProject!=="function"){
+        return;
+    }
+
+    try{
+        const result=await window.musicBoardAPI.readProject(filePath);
+
+        if(!result||!result.project){
+            throw new Error("No se pudo leer el proyecto.");
+        }
+
+        if(!Array.isArray(result.project.items)){
+            throw new Error("Proyecto no válido");
+        }
+
+        restoreProject(result.project);
+
+        currentProjectPath=result.path||filePath;
+        currentProjectName=result.name||null;
+
+        undoStack=[];
+        redoStack=[];
+
+        hideWelcome();
+
+        await checkMissingMedia();
+        await refreshRecentProjects();
+
+    }catch(error){
+        console.error("Error al abrir proyecto reciente:",error);
+        alert("No se pudo abrir el proyecto. Es posible que el archivo haya sido movido o eliminado.");
+        refreshRecentProjects();
+    }
+}
+
+document.getElementById("welcomeOpen").addEventListener("click",()=>{
+    openProjectFromDialog();
+});
+
+document.getElementById("loadProject").onclick=()=>{
+    hideMenu();
+    openProjectFromDialog();
 };
 
 // --------------------------------------------------
-// CARGAR Y RESTAURAR PROYECTO
+// CARGAR PROYECTOS ANTIGUOS Y RESTAURAR
 // --------------------------------------------------
 
 function restoreProject(project){
@@ -1984,6 +2483,8 @@ function restoreProject(project){
             continue;
         }
 
+        // Los proyectos antiguos conservan su src Base64.
+        // Los proyectos nuevos recuperan también filePath.
         createItem(item);
         highestZ=Math.max(highestZ,Number(item.z)||3);
     }
@@ -1991,11 +2492,6 @@ function restoreProject(project){
     redrawStrokes();
     updateHint();
 }
-
-document.getElementById("loadProject").onclick=()=>{
-    hideMenu();
-    projectInput.click();
-};
 
 projectInput.onchange=async event=>{
     const file=event.target.files[0];
@@ -2013,6 +2509,13 @@ projectInput.onchange=async event=>{
 
         restoreProject(project);
         commitHistory(before);
+
+        currentProjectPath=null;
+        currentProjectName=file.name||null;
+
+        hideWelcome();
+
+        await checkMissingMedia();
 
         alert("Proyecto cargado correctamente.");
 
@@ -2035,6 +2538,18 @@ document.addEventListener("keydown",event=>{
     const typing=event.target.closest(
         "input,textarea,[contenteditable='true']"
     );
+
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"&&!typing){
+        event.preventDefault();
+        saveProjectToFile();
+        return;
+    }
+
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="o"&&!typing){
+        event.preventDefault();
+        openProjectFromDialog();
+        return;
+    }
 
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="a"&&!typing){
         event.preventDefault();
@@ -2110,6 +2625,9 @@ document.addEventListener("keydown",event=>{
 updateView();
 resizeCanvas();
 updateHint();
+
+// La pantalla de bienvenida aparece al iniciar.
+showWelcome();
 
 </script>
 </body>
